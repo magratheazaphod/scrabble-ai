@@ -55,9 +55,14 @@ Full schema reference: <https://buf.build/domino14/liwords/docs>. The server
 source is readable in the sibling `~/projects/liwords` clone when behaviour needs
 explaining (`pkg/omgwords/service.go`, `pkg/cwgame/`, `pkg/analysis/`).
 
-Retry 429/5xx with exponential backoff plus jitter, and keep fan-out modest
-(≤10 concurrent requests); a burst that trips Woogles' own rate limiting turns
-into a hard failure otherwise.
+**Every request goes through `scripts/woogles_http.py`** - never a bare
+`requests.post` to woogles.io. It paces the whole process (~4 req/s however many
+threads), honours `Retry-After`, makes every thread wait out a 429, backs off on
+5xx, logs each 429, and never replays a write (ImportGCG, comments,
+RequestAnalysis) after a 5xx or timeout. Woogles added rate limiting on
+2026-11-26 after this pipeline's sweeps caused load spikes: re-reading data that
+cannot have changed is the thing to avoid, not just bursts. Completed analyses
+are immutable - cache them (the snapshot does) rather than re-fetch.
 
 ## Irreversibility - read before writing anything to Woogles
 
@@ -109,6 +114,7 @@ historical error in this repo came from.
 | `zyzzyva_export.py` | build the slim Zyzzyva playability + quiz export the word-knowledge check reads; `--publish` refreshes the private `zyzzyva-data` repo CI checks out. Collins-derived: never commit it here |
 | `test_report.py` | regression gate - run after any `tournament_report.py` edit. Semantic invariants + structural render checks over `tests/fixtures/`; pins no prose and no numbers |
 | `make_test_fixtures.py` | rebuild the committed, anonymized `tests/fixtures/` corpus from `data/golden-snapshot.json` |
+| `woogles_http.py` | the one HTTP client for woogles.io: pacing, 429 cooldown, backoff, no write replays |
 | `fetch_woogles_snapshot.py` | harvest collections/games into `data/woogles-snapshot.json` |
 | `generate_report_email.py` | build and send the daily report email |
 | `woogles_league.py` | turn a league season into a report-ready collection |

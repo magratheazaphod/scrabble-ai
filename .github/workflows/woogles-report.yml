@@ -85,6 +85,9 @@ jobs:
           git show origin/woogles-data:data/failed-analysis.json > data/failed-analysis.json 2>/dev/null || rm -f data/failed-analysis.json
           # Baseline game-history fingerprints, to spot games edited after analysis.
           git show origin/woogles-data:data/analyzed-fingerprints.json > data/analyzed-fingerprints.json 2>/dev/null || rm -f data/analyzed-fingerprints.json
+          # The last snapshot is the cache of completed analyses (immutable), so a run
+          # re-reads only what changed instead of every game. See fetch_woogles_snapshot.py.
+          git show origin/woogles-data:data/woogles-snapshot.json > data/woogles-snapshot.json 2>/dev/null || rm -f data/woogles-snapshot.json
           # Which collections are league seasons, and what each game was seeded on —
           # the report step needs this to add seed ordering and the cross-check.
           git show origin/woogles-data:data/league-collections.json > data/league-collections.json 2>/dev/null || rm -f data/league-collections.json

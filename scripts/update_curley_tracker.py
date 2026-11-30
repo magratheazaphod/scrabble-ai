@@ -325,25 +325,10 @@ JESSE_SUMMARY_NAMES = {"jd", "jessed", "jesseday", "jesse", "dayjesse"}
 
 
 def woogles_rpc(endpoint, body):
-    """POST to a Woogles RPC, retrying transient 429/5xx with backoff."""
-    import random
-    import time
+    """Woogles read via the shared polite client (pacing, 429 cooldown, backoff)."""
+    import woogles_http
 
-    import requests
-
-    hdrs = {"Content-Type": "application/json"}
-    key = os.environ.get("WOOGLES_API_KEY", "").strip()
-    if key:
-        hdrs["X-Api-Key"] = key
-    for attempt in range(4):
-        r = requests.post(f"{WOOGLES_BASE}/{endpoint}", json=body, headers=hdrs, timeout=30)
-        if r.status_code == 429 or r.status_code >= 500:
-            if attempt == 3:
-                r.raise_for_status()
-            time.sleep((2 ** attempt) + random.uniform(0, 0.5))
-            continue
-        r.raise_for_status()
-        return r.json()
+    return woogles_http.post(endpoint, body)
 
 
 def _is_jesse_player(p):

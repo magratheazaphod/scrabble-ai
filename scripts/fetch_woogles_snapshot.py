@@ -8,7 +8,6 @@ consumer of this snapshot, so report-format changes only ever need to happen in 
 """
 import json
 import os
-import random
 import re
 import sys
 import time
@@ -16,10 +15,11 @@ from datetime import datetime, timedelta, timezone
 
 import requests
 
+import woogles_http
+
 API_KEY = os.environ["WOOGLES_API_KEY"]
 DEFAULT_USER_UUID = "7WyqZfyQuB6SwNa2XjuZUG"  # magrathean (Jesse's own account)
 BASE = "https://woogles.io/api"
-HDRS = {"Content-Type": "application/json", "X-Api-Key": API_KEY}
 
 SKIP_STATUSES = {"NOT_A_PLAYER", "GAME_NOT_ENDED", "INVALID_VARIANT"}
 
@@ -146,29 +146,45 @@ def failed_needs_request(game_id, error, now, failed_state):
     return False, f"unchanged since it failed {age_days}d ago: {error or 'no reason given'}", info
 
 
-# A full run makes ~700 reads, so a single dropped connection anywhere in it used
-# to take down the whole nightly job (2026-09-08: ConnectionResetError mid-scan).
-# Four attempts with backoff+jitter rides out a blip; it deliberately stays short
-# (~7s of sleeping in total) so a genuine woogles.io outage still fails the run
-# promptly rather than stalling every request for minutes on end.
-POST_ATTEMPTS = 4
+def post(endpoint, body, write=False):
+    """Woogles call via the shared polite client (pacing, 429 cooldown, backoff)."""
+    return woogles_http.post(endpoint, body, write=write)
 
 
-def post(endpoint, body):
-    for attempt in range(POST_ATTEMPTS):
-        last = attempt == POST_ATTEMPTS - 1
-        try:
-            r = requests.post(f"{BASE}/{endpoint}", json=body, headers=HDRS, timeout=30)
-        except (requests.exceptions.ConnectionError, requests.exceptions.Timeout):
-            if last:
-                raise
-        else:
-            if r.status_code != 429 and r.status_code < 500:
-                r.raise_for_status()
-                return r.json()
-            if last:
-                r.raise_for_status()
-        time.sleep((2 ** attempt) + random.uniform(0, 0.5))
+# The previous run's snapshot doubles as a cache. A COMPLETED analysis is
+# immutable (see the drift note above: Woogles never re-runs one), so re-reading
+# its status and its full result every 30 minutes was pure load on Woogles -
+# about three requests per game per run, the source of the spikes César flagged
+# on 2026-11-26. Cached games cost nothing; their history is re-read only every
+# DRIFT_RECHECK so edits made after analysis are still reported within a day.
+SNAPSHOT_PATH = "data/woogles-snapshot.json"
+DRIFT_RECHECK = timedelta(hours=24)
+
+
+def load_snapshot_cache():
+    """game_id -> {"analysis", "history"} for every game in the last snapshot."""
+    try:
+        with open(SNAPSHOT_PATH) as f:
+            snap = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    cache = {}
+    for col in snap.get("collections", []):
+        for g in col.get("games", []):
+            gid = (g.get("meta") or {}).get("game_id")
+            if gid and g.get("analysis") and g.get("history"):
+                cache[gid] = {"analysis": g["analysis"], "history": g["history"]}
+    return cache
+
+
+def drift_check_due(entry, now):
+    checked = (entry or {}).get("checked")
+    if not checked:
+        return True
+    try:
+        return now - datetime.fromisoformat(checked) >= DRIFT_RECHECK
+    except ValueError:
+        return True
 
 
 def resolve_user_uuid(username):
@@ -252,7 +268,7 @@ def read_rate_limit_marker(now):
     return known_until if known_until > now else None
 
 
-def scan_collection(col, rate_limited, now, failed_state):
+def scan_collection(col, rate_limited, now, failed_state, cache):
     """Read-only pass over one collection: classify every game by what it needs.
     Consumes NO analysis quota (GetAnalysisStatus and GetGameHistory are both reads).
 
@@ -278,6 +294,10 @@ def scan_collection(col, rate_limited, now, failed_state):
     state, failed_info = {}, {}
     for g in games:
         gid = g["game_id"]
+        if gid in cache:
+            state[gid] = "done"  # completed analyses never change; no status read
+            failed_state.pop(gid, None)
+            continue
         st = post(
             "analysis_service.AnalysisService/GetAnalysisStatus",
             {"game_id": gid},
@@ -349,6 +369,8 @@ def main():
     now = datetime.now(timezone.utc)
     failed_state = load_failed_state()
     analyzed_state = load_analyzed_state()
+    cache = load_snapshot_cache()
+    print(f"Snapshot cache: {len(cache)} completed games need no re-read", file=sys.stderr)
     blocked_until = read_rate_limit_marker(now)
     rate_limited = blocked_until is not None
     first_request_at = None
@@ -366,7 +388,7 @@ def main():
     scanned = []
     for col in collections:
         print(f"--- scanning {col['title']} ---", file=sys.stderr)
-        entry = scan_collection(col, rate_limited, now, failed_state)
+        entry = scan_collection(col, rate_limited, now, failed_state, cache)
         if entry is not None:
             scanned.append(entry)
 
@@ -383,6 +405,7 @@ def main():
             r = post(
                 "analysis_service.AnalysisService/RequestAnalysis",
                 {"game_id": gid, "force": force},
+                write=True,  # spends quota: never replayed after a 5xx/timeout
             )
         except requests.exceptions.HTTPError as e:
             if e.response is not None and e.response.status_code == 400:
@@ -459,16 +482,23 @@ def main():
         for g in games:
             if state[g["game_id"]] != "done":
                 continue  # skipped / requeued (FAILED) games carry no reportable data
-            analysis = post(
-                "analysis_service.AnalysisService/GetAnalysisResult",
-                {"game_id": g["game_id"]},
-            )
-            history = post(
-                "game_service.GameMetadataService/GetGameHistory",
-                {"game_id": g["game_id"]},
-            )
-            # Free drift check: the history is already in hand.
             gid = g["game_id"]
+            cached = cache.get(gid)
+            if cached:
+                analysis = cached["analysis"]
+            else:
+                analysis = post(
+                    "analysis_service.AnalysisService/GetAnalysisResult",
+                    {"game_id": gid},
+                )
+            recheck = cached is None or drift_check_due(analyzed_state.get(gid), now)
+            if recheck:
+                history = post(
+                    "game_service.GameMetadataService/GetGameHistory",
+                    {"game_id": gid},
+                )
+            else:
+                history = cached["history"]
             fingerprint = fingerprint_events(history.get("history") or {})
             known = analyzed_state.get(gid, {}).get("history")
             edited = known is not None and known != fingerprint
@@ -481,7 +511,9 @@ def main():
             else:
                 # Only advance the baseline while the two agree, so an edit stays
                 # reported every run until the game is actually re-uploaded.
-                analyzed_state[gid] = {"history": fingerprint}
+                analyzed_state[gid] = {"history": fingerprint,
+                                       "checked": (now if recheck else datetime.fromisoformat(
+                                           analyzed_state[gid]["checked"])).isoformat()}
             game_entries.append({"meta": g, "analysis": analysis, "history": history,
                                  "analysis_stale": edited})
 
@@ -498,7 +530,7 @@ def main():
             print("Could not resolve subject identity from game data (no completed games yet)", file=sys.stderr)
 
     os.makedirs("data", exist_ok=True)
-    with open("data/woogles-snapshot.json", "w") as f:
+    with open(SNAPSHOT_PATH, "w") as f:
         json.dump(output, f)
     with open(RATE_LIMIT_MARKER_PATH, "w") as f:
         f.write(blocked_until.isoformat() if blocked_until else "")

@@ -38,6 +38,8 @@ import sys, os, json, glob, argparse, tempfile
 
 import requests
 
+import woogles_http
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 sys.path.insert(0, HERE)
@@ -56,8 +58,7 @@ ALLOWLIST = {
 
 
 def fetch_gcg(hdrs, game_id):
-    r = requests.post('https://woogles.io/api/game_service.GameMetadataService/GetGCG',
-                      headers=hdrs, data=json.dumps({'game_id': game_id}), timeout=30)
+    r = woogles_http.send('game_service.GameMetadataService/GetGCG', {'game_id': game_id})
     if r.status_code != 200:
         return None, f'GetGCG {r.status_code}: {r.text[:120]}'
     return r.json().get('gcg', ''), None

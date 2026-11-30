@@ -32,6 +32,9 @@ jobs:
           git show origin/woogles-data:data/rate-limited-until.txt > data/rate-limited-until.txt 2>/dev/null || echo "" > data/rate-limited-until.txt
           git show origin/woogles-data:data/failed-analysis.json > data/failed-analysis.json 2>/dev/null || rm -f data/failed-analysis.json
           git show origin/woogles-data:data/analyzed-fingerprints.json > data/analyzed-fingerprints.json 2>/dev/null || rm -f data/analyzed-fingerprints.json
+          # The last snapshot is the cache of completed analyses (immutable), so a run
+          # re-reads only what changed instead of every game. See fetch_woogles_snapshot.py.
+          git show origin/woogles-data:data/woogles-snapshot.json > data/woogles-snapshot.json 2>/dev/null || rm -f data/woogles-snapshot.json
 
       - run: python scripts/fetch_woogles_snapshot.py
         env:
