@@ -117,15 +117,14 @@ at a fix, **do not put the skip note in the next game's `chapter_title`.** Keep
 every chapter title clean and record the note as a comment on the next game you
 do upload:
 
-```python
-requests.post(f'{BASE}/comments_service.GameCommentService/AddGameComment',
-    headers=HDRS, timeout=30,
-    data=json.dumps({
-        'game_id': next_game_id,   # the next round's game_id, once imported
-        'event_number': 0,          # attaches before the first move
-        'comment': 'Round 4 vs Prince Omosefe skipped - GCG parsing issue',
-    }))
+```bash
+python3 scripts/woogles_upload.py - --lexicon CSW24 --game-id <next_game_id> \
+    --comment 'Round 4 vs Prince Omosefe skipped - GCG parsing issue'
 ```
+
+That attaches the comment at event 0 (before the first move). Never call the
+API with a bare `requests.post`: every Woogles request goes through
+`scripts/woogles_http.py` (CLAUDE.md).
 
 `GetGameComments` reads them back. Confirmed working 2026-07-03.
 

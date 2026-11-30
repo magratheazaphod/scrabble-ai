@@ -73,14 +73,14 @@ a collection title and description, and neither is derived from the leaderboard.
 import argparse
 import json
 import os
-import random
 import re
 import sys
 import threading
-import time
 from concurrent.futures import ThreadPoolExecutor
 
 import requests
+
+import woogles_http
 
 BASE = "https://woogles.io/api"
 PROFILE_UUID_LEN = 22  # Woogles account ids are 22-char opaque keys
@@ -109,24 +109,9 @@ def load_dotenv(path=".env"):
             os.environ.setdefault(k.strip(), v.strip().strip('"').strip("'"))
 
 
-def _headers():
-    return {
-        "Content-Type": "application/json",
-        "X-Api-Key": os.environ["WOOGLES_API_KEY"],
-    }
-
-
-def post(endpoint, body, retries=4):
-    """POST to a Woogles RPC endpoint, backing off on rate limits and 5xx."""
-    for attempt in range(retries):
-        r = requests.post(f"{BASE}/{endpoint}", json=body, headers=_headers())
-        if r.status_code == 429 or r.status_code >= 500:
-            if attempt == retries - 1:
-                r.raise_for_status()
-            time.sleep((2**attempt) + random.uniform(0, 0.5))
-            continue
-        r.raise_for_status()
-        return r.json()
+def post(endpoint, body):
+    """Woogles read via the shared polite client (pacing, 429 cooldown, backoff)."""
+    return woogles_http.post(endpoint, body)
 
 
 # --------------------------------------------------------------------------

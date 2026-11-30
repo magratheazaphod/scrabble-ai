@@ -41,6 +41,8 @@ from datetime import datetime, timezone
 
 import requests
 
+import woogles_http
+
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BASE = 'https://woogles.io/api'
 UPLOAD_LOG = os.path.join(REPO, 'data', 'otb-upload-log.jsonl')
@@ -84,7 +86,9 @@ def log_entry(entry):
 
 
 def rpc(hdrs, service, body):
-    r = requests.post(f'{BASE}/{service}', headers=hdrs, data=json.dumps(body), timeout=30)
+    # hdrs is kept for call-site compatibility; woogles_http sets the key itself
+    # and never replays a write (it classifies by RPC name).
+    r = woogles_http.send(service, body)
     if r.status_code != 200:
         raise RuntimeError(f'{service}: {r.status_code} {r.text[:300]}')
     return r.json()
