@@ -85,15 +85,10 @@ def log_entry(entry):
         fh.write(json.dumps(entry, sort_keys=True) + '\n')
 
 
-# Reads are retried; anything that changes Woogles state is not replayed after a
-# 5xx or timeout (woogles_http docstring). Prefix match keeps new writes safe.
-READ_PREFIXES = ('Get', 'List', 'Search')
-
-
 def rpc(hdrs, service, body):
-    # hdrs is kept for call-site compatibility; woogles_http sets the key itself.
-    write = not service.rsplit('/', 1)[-1].startswith(READ_PREFIXES)
-    r = woogles_http.send(service, body, write=write)
+    # hdrs is kept for call-site compatibility; woogles_http sets the key itself
+    # and never replays a write (it classifies by RPC name).
+    r = woogles_http.send(service, body)
     if r.status_code != 200:
         raise RuntimeError(f'{service}: {r.status_code} {r.text[:300]}')
     return r.json()

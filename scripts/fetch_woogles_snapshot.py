@@ -147,54 +147,57 @@ def failed_needs_request(game_id, error, now, failed_state):
     return False, f"unchanged since it failed {age_days}d ago: {error or 'no reason given'}", info
 
 
-def post(endpoint, body, write=False):
-    """Woogles call via the shared polite client (pacing, 429 cooldown, backoff)."""
-    return woogles_http.post(endpoint, body, write=write)
+def post(endpoint, body):
+    """Woogles call via the shared polite client (pacing, 429 cooldown, backoff,
+    never replaying writes such as RequestAnalysis)."""
+    return woogles_http.post(endpoint, body)
 
 
-# The previous run's snapshot doubles as a cache. A COMPLETED analysis is
-# immutable (see the drift note above: Woogles never re-runs one), so re-reading
-# its status and its full result every 30 minutes was pure load on Woogles -
-# about three requests per game per run, the source of the spikes César flagged
-# on 2026-11-26. Cached games cost nothing; their history is re-read only every
-# DRIFT_RECHECK so edits made after analysis are still reported within a day.
+# A cache of completed analyses and their game histories, kept in its own file
+# (not the snapshot, which a scoped TARGET_* run rewrites with a subset). It only
+# ever grows. A COMPLETED analysis does not change unless an admin requeues it or
+# the engine is upgraded, so re-reading every game's status, result and history
+# every 30 minutes was pure load on Woogles - the spikes César flagged on
+# 2026-11-26. Each cached game is instead re-verified once a week, on a weekday
+# fixed by its id: status, result and history, so a server-side re-run and an
+# edit made after analysis are both caught within a week.
+CACHE_PATH = "data/analysis-cache.json"
 SNAPSHOT_PATH = "data/woogles-snapshot.json"
-DRIFT_RECHECK = timedelta(hours=24)
 
 
-def load_snapshot_cache():
-    """game_id -> {"analysis", "history"} for every game in the last snapshot."""
-    try:
-        with open(SNAPSHOT_PATH) as f:
-            snap = json.load(f)
-    except (OSError, ValueError):
-        return {}
-    cache = {}
-    for col in snap.get("collections", []):
-        for g in col.get("games", []):
-            gid = (g.get("meta") or {}).get("game_id")
-            if gid and g.get("analysis") and g.get("history"):
-                cache[gid] = {"analysis": g["analysis"], "history": g["history"]}
-    return cache
+def load_cache():
+    """game_id -> {"analysis", "history"}. Seeds from the last snapshot the first
+    time, so deploying this costs no full sweep."""
+    for path, from_snapshot in ((CACHE_PATH, False), (SNAPSHOT_PATH, True)):
+        try:
+            with open(path) as f:
+                data = json.load(f)
+        except (OSError, ValueError):
+            continue
+        if not from_snapshot:
+            return data if isinstance(data, dict) else {}
+        cache = {}
+        for col in data.get("collections", []):
+            for g in col.get("games", []):
+                gid = (g.get("meta") or {}).get("game_id")
+                if gid and (g.get("analysis") or {}).get("found") and g.get("history"):
+                    cache[gid] = {"analysis": g["analysis"], "history": g["history"]}
+        return cache
+    return {}
+
+
+def save_cache(cache):
+    os.makedirs(os.path.dirname(CACHE_PATH), exist_ok=True)
+    with open(CACHE_PATH, "w") as f:
+        json.dump(cache, f, sort_keys=True)
 
 
 def revalidation_due(gid, entry, now):
-    """Whether to re-download a cached analysis today, to catch a server-side re-run
-    (an admin RequeueAnalysis, an engine upgrade) that the cheap status read cannot
-    reveal. Each game has a fixed weekday (Monday = 0) derived from its id, so the
-    heavy reads spread over the week (~1/7 of games a day) instead of bunching."""
+    """Whether a cached game is re-verified today. Each game has a fixed weekday
+    (Monday = 0) derived from its id, so the heavy reads spread over the week
+    (~1/7 of games a day) instead of bunching into one sweep."""
     weekday = int(hashlib.sha256(gid.encode()).hexdigest(), 16) % 7
     return now.weekday() == weekday and (entry or {}).get("verified") != now.date().isoformat()
-
-
-def drift_check_due(entry, now):
-    checked = (entry or {}).get("checked")
-    if not checked:
-        return True
-    try:
-        return now - datetime.fromisoformat(checked) >= DRIFT_RECHECK
-    except ValueError:
-        return True
 
 
 def resolve_user_uuid(username):
@@ -278,7 +281,7 @@ def read_rate_limit_marker(now):
     return known_until if known_until > now else None
 
 
-def scan_collection(col, rate_limited, now, failed_state, cache):
+def scan_collection(col, rate_limited, now, failed_state, cache, analyzed_state):
     """Read-only pass over one collection: classify every game by what it needs.
     Consumes NO analysis quota (GetAnalysisStatus and GetGameHistory are both reads).
 
@@ -304,8 +307,8 @@ def scan_collection(col, rate_limited, now, failed_state, cache):
     state, failed_info = {}, {}
     for g in games:
         gid = g["game_id"]
-        if gid in cache:
-            state[gid] = "done"  # completed analyses never change; no status read
+        if gid in cache and not revalidation_due(gid, analyzed_state.get(gid), now):
+            state[gid] = "done"  # cached and not due for its weekly check: no read
             failed_state.pop(gid, None)
             continue
         st = post(
@@ -379,8 +382,8 @@ def main():
     now = datetime.now(timezone.utc)
     failed_state = load_failed_state()
     analyzed_state = load_analyzed_state()
-    cache = load_snapshot_cache()
-    print(f"Snapshot cache: {len(cache)} completed games need no re-read", file=sys.stderr)
+    cache = load_cache()
+    print(f"Analysis cache: {len(cache)} completed games", file=sys.stderr)
     blocked_until = read_rate_limit_marker(now)
     rate_limited = blocked_until is not None
     first_request_at = None
@@ -398,7 +401,7 @@ def main():
     scanned = []
     for col in collections:
         print(f"--- scanning {col['title']} ---", file=sys.stderr)
-        entry = scan_collection(col, rate_limited, now, failed_state, cache)
+        entry = scan_collection(col, rate_limited, now, failed_state, cache, analyzed_state)
         if entry is not None:
             scanned.append(entry)
 
@@ -415,7 +418,6 @@ def main():
             r = post(
                 "analysis_service.AnalysisService/RequestAnalysis",
                 {"game_id": gid, "force": force},
-                write=True,  # spends quota: never replayed after a 5xx/timeout
             )
         except requests.exceptions.HTTPError as e:
             if e.response is not None and e.response.status_code == 400:
@@ -488,32 +490,33 @@ def main():
             print(f"  {entry['title']}: {len(reportable_ids)}/{len(games)} reportable — deferred", file=sys.stderr)
             continue
 
-        game_entries = []
+        game_entries, missing = [], None
         for g in games:
             if state[g["game_id"]] != "done":
                 continue  # skipped / requeued (FAILED) games carry no reportable data
             gid = g["game_id"]
             cached = cache.get(gid)
-            revalidate = cached is not None and revalidation_due(gid, analyzed_state.get(gid), now)
-            if cached and not revalidate:
-                analysis = cached["analysis"]
-            else:
+            verify = cached is None or revalidation_due(gid, analyzed_state.get(gid), now)
+            if verify:
                 analysis = post(
                     "analysis_service.AnalysisService/GetAnalysisResult",
                     {"game_id": gid},
                 )
-            rerun = revalidate and analysis != cached["analysis"]
-            if rerun:
-                print(f"  {entry['title']}: {g.get('chapter_title')} was re-analyzed on "
-                      f"Woogles since it was cached - refreshed.", file=sys.stderr)
-            recheck = cached is None or rerun or drift_check_due(analyzed_state.get(gid), now)
-            if recheck:
                 history = post(
                     "game_service.GameMetadataService/GetGameHistory",
                     {"game_id": gid},
                 )
             else:
-                history = cached["history"]
+                analysis, history = cached["analysis"], cached["history"]
+            if not analysis.get("found"):
+                # Status said COMPLETED but the result is gone (requeued between
+                # the two reads). Never publish an empty analysis: defer instead.
+                missing = g.get("chapter_title") or gid
+                cache.pop(gid, None)
+                break
+            if cached and verify and analysis != cached["analysis"]:
+                print(f"  {entry['title']}: {g.get('chapter_title')} was re-analyzed on "
+                      f"Woogles since it was cached - refreshed.", file=sys.stderr)
             fingerprint = fingerprint_events(history.get("history") or {})
             known = analyzed_state.get(gid, {}).get("history")
             edited = known is not None and known != fingerprint
@@ -526,13 +529,17 @@ def main():
             else:
                 # Only advance the baseline while the two agree, so an edit stays
                 # reported every run until the game is actually re-uploaded.
-                analyzed_state[gid] = {**analyzed_state.get(gid, {}), "history": fingerprint,
-                                       "checked": (now if recheck else datetime.fromisoformat(
-                                           analyzed_state[gid]["checked"])).isoformat()}
-            if cached is None or revalidate:
+                analyzed_state.setdefault(gid, {})["history"] = fingerprint
+            if verify:
                 analyzed_state.setdefault(gid, {})["verified"] = now.date().isoformat()
+                cache[gid] = {"analysis": analysis, "history": history}
             game_entries.append({"meta": g, "analysis": analysis, "history": history,
                                  "analysis_stale": edited})
+        if missing:
+            pending.append({"title": entry["title"], "done": len(game_entries), "total": len(games)})
+            print(f"  {entry['title']}: {missing} has no analysis result yet — deferred",
+                  file=sys.stderr)
+            continue
 
         results.append({"uuid": entry["uuid"], "title": entry["title"], "games": game_entries})
         print(f"  {entry['title']}: snapshot ready — {len(game_entries)} games", file=sys.stderr)
@@ -553,6 +560,7 @@ def main():
         f.write(blocked_until.isoformat() if blocked_until else "")
     save_failed_state(failed_state)
     save_analyzed_state(analyzed_state)
+    save_cache(cache)
     if stale:
         print(f"{len(stale)} game(s) edited since their analysis ran — stats stale until "
               f"re-uploaded:", file=sys.stderr)

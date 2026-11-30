@@ -881,12 +881,16 @@ def check_words(lexicon, words, retries=4):
             "word_service.WordService/DefineWords",
             {"lexicon": lexicon, "words": sorted(words), "definitions": False, "anagrams": False},
             api_key=False,
+            attempts=3,  # a report must not stall on word checks; it degrades instead
         )
     except requests.RequestException:
         return {}  # no egress / persistent hiccup — caller falls back to starring the whole play
     if r.status_code != 200:
         return {}
-    return {w: res["v"] for w, res in r.json()["results"].items()}
+    try:
+        return {w: res["v"] for w, res in r.json()["results"].items()}
+    except (ValueError, KeyError, TypeError):
+        return {}
 
 
 def check_phony_words(stats):
