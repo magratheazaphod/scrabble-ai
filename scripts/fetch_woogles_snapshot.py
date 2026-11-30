@@ -6,6 +6,7 @@ can't reach woogles.io directly. Does NOT compute stats or build reports — tha
 lives in .claude/skills/tournament-analysis/SKILL.md and is interpreted by the
 consumer of this snapshot, so report-format changes only ever need to happen in one place.
 """
+import hashlib
 import json
 import os
 import re
@@ -175,6 +176,15 @@ def load_snapshot_cache():
             if gid and g.get("analysis") and g.get("history"):
                 cache[gid] = {"analysis": g["analysis"], "history": g["history"]}
     return cache
+
+
+def revalidation_due(gid, entry, now):
+    """Whether to re-download a cached analysis today, to catch a server-side re-run
+    (an admin RequeueAnalysis, an engine upgrade) that the cheap status read cannot
+    reveal. Each game has a fixed weekday (Monday = 0) derived from its id, so the
+    heavy reads spread over the week (~1/7 of games a day) instead of bunching."""
+    weekday = int(hashlib.sha256(gid.encode()).hexdigest(), 16) % 7
+    return now.weekday() == weekday and (entry or {}).get("verified") != now.date().isoformat()
 
 
 def drift_check_due(entry, now):
@@ -484,14 +494,19 @@ def main():
                 continue  # skipped / requeued (FAILED) games carry no reportable data
             gid = g["game_id"]
             cached = cache.get(gid)
-            if cached:
+            revalidate = cached is not None and revalidation_due(gid, analyzed_state.get(gid), now)
+            if cached and not revalidate:
                 analysis = cached["analysis"]
             else:
                 analysis = post(
                     "analysis_service.AnalysisService/GetAnalysisResult",
                     {"game_id": gid},
                 )
-            recheck = cached is None or drift_check_due(analyzed_state.get(gid), now)
+            rerun = revalidate and analysis != cached["analysis"]
+            if rerun:
+                print(f"  {entry['title']}: {g.get('chapter_title')} was re-analyzed on "
+                      f"Woogles since it was cached - refreshed.", file=sys.stderr)
+            recheck = cached is None or rerun or drift_check_due(analyzed_state.get(gid), now)
             if recheck:
                 history = post(
                     "game_service.GameMetadataService/GetGameHistory",
@@ -511,9 +526,11 @@ def main():
             else:
                 # Only advance the baseline while the two agree, so an edit stays
                 # reported every run until the game is actually re-uploaded.
-                analyzed_state[gid] = {"history": fingerprint,
+                analyzed_state[gid] = {**analyzed_state.get(gid, {}), "history": fingerprint,
                                        "checked": (now if recheck else datetime.fromisoformat(
                                            analyzed_state[gid]["checked"])).isoformat()}
+            if cached is None or revalidate:
+                analyzed_state.setdefault(gid, {})["verified"] = now.date().isoformat()
             game_entries.append({"meta": g, "analysis": analysis, "history": history,
                                  "analysis_stale": edited})
 
