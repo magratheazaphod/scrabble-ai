@@ -33,6 +33,10 @@ on:
 
 permissions:
   contents: write
+  # Lets the report step mint a GitHub OIDC token, which the Anthropic SDK
+  # exchanges for a short-lived Claude API token (Workload Identity
+  # Federation) - no stored API key.
+  id-token: write
 
 # Runs in the same lane go one at a time; a later run waits rather than
 # racing. Without this, the 10:30 CST safety-net dispatch could start while a
@@ -129,7 +133,12 @@ jobs:
 
       - run: python scripts/generate_report_email.py
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          # Claude API via Workload Identity Federation. IDs, not secrets: they
+          # live in repo variables. The script writes the token file itself.
+          ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
+          ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
+          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
+          ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/anthropic-oidc-jwt
           WOOGLES_API_KEY: ${{ secrets.WOOGLES_API_KEY }}
           # Private real-name -> Woogles-handle map, kept out of this public repo.
           # Unset is fine: the report then names people without linking profiles.
