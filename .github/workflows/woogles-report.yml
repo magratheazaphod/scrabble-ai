@@ -137,7 +137,6 @@ jobs:
           # live in repo variables. The script writes the token file itself.
           ANTHROPIC_FEDERATION_RULE_ID: ${{ vars.ANTHROPIC_FEDERATION_RULE_ID }}
           ANTHROPIC_ORGANIZATION_ID: ${{ vars.ANTHROPIC_ORGANIZATION_ID }}
-          ANTHROPIC_SERVICE_ACCOUNT_ID: ${{ vars.ANTHROPIC_SERVICE_ACCOUNT_ID }}
           ANTHROPIC_IDENTITY_TOKEN_FILE: ${{ runner.temp }}/anthropic-oidc-jwt
           WOOGLES_API_KEY: ${{ secrets.WOOGLES_API_KEY }}
           # Private real-name -> Woogles-handle map, kept out of this public repo.
