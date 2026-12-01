@@ -20,6 +20,7 @@ from zoneinfo import ZoneInfo
 
 import anthropic
 import markdown
+import requests
 
 import skill_graph as sg
 import tournament_report as tr
@@ -129,6 +130,30 @@ def compute_collection(col, subject=None):
     notes = tr.game_notes(stats)
     digest = tr.build_digest(stats, agg, notes, col["title"])
     return stats, agg, notes, digest, tr.digest_hash(digest)
+
+
+def refresh_ci_identity_token():
+    """Write a fresh GitHub Actions OIDC token for Claude API federation.
+
+    In CI the Anthropic SDK authenticates by Workload Identity Federation: it
+    exchanges the JWT in ANTHROPIC_IDENTITY_TOKEN_FILE for a short-lived token
+    and re-reads the file on every refresh. GitHub's JWTs expire after ~5
+    minutes and each can be exchanged only once, so fetch a new one right
+    before every Claude call. Outside GitHub Actions (local runs use
+    `ant auth login`) this does nothing.
+    """
+    url = os.environ.get("ACTIONS_ID_TOKEN_REQUEST_URL")
+    path = os.environ.get("ANTHROPIC_IDENTITY_TOKEN_FILE")
+    if not (url and path):
+        return
+    resp = requests.get(
+        url, params={"audience": "https://api.anthropic.com"},
+        headers={"Authorization": f"Bearer {os.environ['ACTIONS_ID_TOKEN_REQUEST_TOKEN']}"},
+        timeout=30,
+    )
+    resp.raise_for_status()
+    with open(path, "w") as f:
+        f.write(resp.json()["value"])
 
 
 def generate_summary(client, digest, subject=None):
@@ -375,6 +400,7 @@ def main():
             print(f"Reusing cached summary for '{col['title']}' (digest unchanged)", file=sys.stderr)
             summary_md = prior["summary_md"]
         else:
+            refresh_ci_identity_token()
             if client is None:
                 client = anthropic.Anthropic()
             print(f"Generating summary for '{col['title']}' via Claude...", file=sys.stderr)
