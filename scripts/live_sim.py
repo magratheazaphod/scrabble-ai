@@ -223,9 +223,9 @@ def main():
     ap.add_argument("--broadcast", help="broadcast slug (woogles.io/broadcasts/<slug>): follow its live game")
     ap.add_argument("--player", help="with --broadcast: only games with this player")
     ap.add_argument("--collection", help="with --broadcast: keep every claimed game in this collection uuid")
-    ap.add_argument("--discover", type=float, default=30, help="seconds between new-game checks")
+    ap.add_argument("--discover", type=float, default=120, help="seconds between broadcast checks")
     ap.add_argument("--tlim", type=int, default=60, help="sim seconds per position")
-    ap.add_argument("--poll", type=float, default=5, help="seconds between checks")
+    ap.add_argument("--poll", type=float, default=10, help="seconds between position checks")
     ap.add_argument("--plies", type=int, default=2)
     ap.add_argument("--threads", type=int, default=os.cpu_count())
     ap.add_argument("--lex", default="CSW24", help="fallback if the CGP names none")
@@ -238,15 +238,17 @@ def main():
     for sig in (signal.SIGTERM, signal.SIGHUP):
         signal.signal(sig, signal.default_int_handler)
 
-    last, proc, next_discover = None, None, 0
+    last, proc, next_discover, synced = None, None, 0, None
     try:
         while True:
             if bc and time.time() >= next_discover:
                 next_discover = time.time() + args.discover
                 try:
                     games = bc.games()
-                    if args.collection:
+                    key = sorted((g["game_id"], p and p["round"]) for g, p in games)
+                    if args.collection and key != synced:  # only when his games change
                         sync_collection(args.collection, games)
+                        synced = key
                     found = live_game(games, args.player, bc.ann_name)
                 except Exception as e:
                     print(f"[live_sim] broadcast read failed: {e}", flush=True)
