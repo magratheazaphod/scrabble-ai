@@ -274,6 +274,12 @@ def main():
                     proc.wait()
                 cmd, rack = to_magpie(cgp, args.lex)
                 played, what = None, f"rack on turn: {rack}"
+                # A short rack while the bag still has tiles is only the leave the
+                # annotator carried over, not the real rack: don't sim it.
+                on_board = sum(ch.isalpha() for ch in cgp.split()[0])
+                bag = 100 - on_board - 14
+                if rack and len(rack) < 7 and bag > 0:
+                    rack = ""
                 if not rack:
                     try:
                         prev = last_move_position(gid, cgp, args.lex)
