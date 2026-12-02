@@ -219,3 +219,4 @@ data/                                pipeline state and logs (gitignored, local-
 | `/wespa-tournament-lookup` | which real tournament is this collection, and when was it played - dates, division, place, official round scores |
 | `/lexicon-lookup` | validating words / definitions against CSW, NWL, TWL, foreign sets |
 | `/woogles-queries` | SQL against the woogles.io reporting DB (lives in `~/projects/liwords/reporting/`) |
+| `/live-commentary` | MAGPIE live beside a Woogles broadcast: follow the annotator's game, rgs/peg every turn, event collection |
