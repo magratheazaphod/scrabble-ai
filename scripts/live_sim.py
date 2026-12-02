@@ -200,10 +200,13 @@ def last_move_position(gid, cgp, default_lex):
     return cmd, rack, move, desc
 
 
-def start_magpie(cgp_cmd, rack, args, played=None):
+def start_magpie(cgp_cmd, rack, args, played=None, bag=None):
     cmds = [cgp_cmd, "s"]
     sim = f"-tlim {args.tlim} -threads {args.threads} -plies {args.plies}"
-    if played:  # re-sim the last move from the rack it was played from
+    if rack and bag is not None and 1 <= bag <= 3:  # pre-endgame: solve, don't sim
+        print(f">>> {bag} in the bag - running peg", flush=True)
+        cmds.append(f"peg -pegtlim {args.tlim} -threads {args.threads}")
+    elif played:  # re-sim the last move from the rack it was played from
         cmds += ["g", f"a {played}", f"sim {sim}"]
     elif rack:
         cmds.append(f"rgs {rack} {sim}")
@@ -288,12 +291,14 @@ def main():
                         prev = None
                     if prev:
                         cmd, rack, played, desc = prev
+                        # bag before that move: the tiles it drew came out of it
+                        bag = bag + sum(ch != "." for ch in played.split()[1])
                         what = f"rack on turn unknown - re-simming the last move: {desc}, rack {rack}"
                     else:
                         what = "rack on turn unknown"
                 print("\n" + "=" * 70 + f"\n[live_sim] {time.strftime('%H:%M:%S')} {what}\n"
                       + "=" * 70, flush=True)
-                proc = start_magpie(cmd, rack, args, played)
+                proc = start_magpie(cmd, rack, args, played, bag)
             time.sleep(args.poll)
     except KeyboardInterrupt:
         pass
