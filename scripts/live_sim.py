@@ -206,7 +206,7 @@ def start_magpie(cgp_cmd, rack, args, played=None):
     if played:  # re-sim the last move from the rack it was played from
         cmds += ["g", f"a {played}", f"sim {sim}"]
     elif rack:
-        cmds.append(f"gs {sim}")
+        cmds.append(f"rgs {rack} {sim}")
     else:
         print(">>> No rack known yet - showing board only.", flush=True)
     script = "\n".join(cmds) + "\n"
