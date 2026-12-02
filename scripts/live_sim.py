@@ -10,8 +10,8 @@ the played move can be judged against the alternatives.
     python3 scripts/live_sim.py <woogles game id or URL> [--tlim 60] [--poll 5]
     python3 scripts/live_sim.py --broadcast sum [--player Sokol] [--collection <uuid>]
 
---broadcast follows the game Qui-Gon_Jinn (Flint) is annotating for a Woogles
-broadcast, and switches to his next one as soon as he creates it. --collection keeps every
+--broadcast follows the game --annotator (default Qui-Gon_Jinn) is annotating
+for a Woogles broadcast, and switches to their next one as soon as it is created. --collection keeps every
 claimed game of the broadcast in that collection, titled "Rd N: A vs B" in round
 order (Summit Cup 2026: 994f2757-debe-4c83-b16f-14be15cabd9a).
 
@@ -45,8 +45,20 @@ def fetch_cgp(gid):
 B = "broadcast_service.BroadcastService/"
 C = "collections_service.CollectionsService/"
 E = "omgwords_service.GameEventService/"
-# Qui-Gon_Jinn (Flint), who annotates the Summit Cup. GetGamesForEditor wants the id.
-DEFAULT_ANNOTATOR = ("Qui-Gon_Jinn", "bZSsZkFBzqKPK8jDdwBexr")
+# Known annotators: username -> user id (GetGamesForEditor wants the id).
+KNOWN_ANNOTATORS = {"Qui-Gon_Jinn": "bZSsZkFBzqKPK8jDdwBexr"}  # Flint, Thailand
+
+
+def annotator_id(username):
+    """User id for an annotator, from the known list or their recent annotated games."""
+    if username in KNOWN_ANNOTATORS:
+        return KNOWN_ANNOTATORS[username]
+    for unfinished in (True, False):
+        r = fw.post(E + "GetRecentAnnotatedGames", {"limit": 50, "offset": 0, "unfinished": unfinished})
+        for g in r.get("games", []):
+            if g.get("creator_username", "").lower() == username.lower():
+                return g["creator_id"]
+    sys.exit(f"no recent annotated game by {username!r}: pass --annotator-id")
 
 
 def _tokens(name):
@@ -224,6 +236,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("game", nargs="?")
     ap.add_argument("--broadcast", help="broadcast slug (woogles.io/broadcasts/<slug>): follow its live game")
+    ap.add_argument("--annotator", default="Qui-Gon_Jinn",
+                    help="with --broadcast: the Woogles username whose games to follow")
+    ap.add_argument("--annotator-id", help="their user id, if the username lookup fails")
     ap.add_argument("--player", help="with --broadcast: only games with this player")
     ap.add_argument("--collection", help="with --broadcast: keep every claimed game in this collection uuid")
     ap.add_argument("--discover", type=float, default=120, help="seconds between broadcast checks")
@@ -235,7 +250,9 @@ def main():
     args = ap.parse_args()
     if not args.game and not args.broadcast:
         ap.error("give a game id/URL or --broadcast")
-    bc = Broadcast(args.broadcast, DEFAULT_ANNOTATOR) if args.broadcast else None
+    bc = (Broadcast(args.broadcast, (args.annotator,
+                                     args.annotator_id or annotator_id(args.annotator)))
+          if args.broadcast else None)
     gid = game_id(args.game) if args.game else None
     # a plain kill (or a closed terminal) stops the sims too, not only Ctrl-C
     for sig in (signal.SIGTERM, signal.SIGHUP):
