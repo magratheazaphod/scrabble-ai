@@ -2,7 +2,7 @@
 
     python3 coach/positions.py [--snapshot PATH] [--out coach/positions.json]
 
-Woogles' ?turn=N opens examine mode on the position *before* turn N (1-based),
+Woogles' /anno/ (uploads) or /game/ (played) ?turn=N opens examine mode on the position *before* turn N (1-based),
 which is BestBot's turn_number, so the link lands on the decision itself.
 """
 import argparse, importlib.util, json, sys
@@ -37,12 +37,14 @@ def main():
             if len(idx) != 1 or not res.get("turns"):
                 continue
             gid = g["meta"]["game_id"]
+            # Annotated uploads live at /anno/; games played on Woogles at /game/.
+            route = "anno" if g["meta"].get("is_annotated") else "game"
             for t in res["turns"]:
                 if t.get("player_index") != idx[0] or t.get("mistake_size") in (None, "NO_MISTAKE"):
                     continue
                 out.append({
                     "game_id": gid,
-                    "url": f"https://woogles.io/anno/{gid}?turn={t['turn_number']}",
+                    "url": f"https://woogles.io/{route}/{gid}?turn={t['turn_number']}",
                     "collection": coll["title"],
                     "chapter": g["meta"].get("chapter_title", ""),
                     "turn": t["turn_number"],
