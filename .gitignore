@@ -9,3 +9,6 @@ board-pictures/
 .Rhistory
 scripts/safety-net.log
 data/golden-snapshot.json
+
+# Coach Woogles: generated from the snapshot
+coach/positions.json

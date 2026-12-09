@@ -135,6 +135,10 @@ historical error in this repo came from.
 them for every upload and every nightly audit. `scripts/otb/regression.py` is the
 regression gate for all six - run it after changing any of them.
 
+**`coach/`** is Coach Woogles, the local study dashboard (`coach/README.md`). It
+keeps its own code and may import from `scripts/`; nothing in `scripts/` imports
+from it, so it can split into its own repo later.
+
 ## Automation already exists - don't build more
 
 Two GitHub Actions crons do the recurring work unattended. **Never propose a new
@@ -173,6 +177,7 @@ Woogles League/Season <N>/           league games, synced down from Woogles
 board-pictures/                      scoresheet/board photos awaiting reconstruction (gitignored)
 reports/                             generated markdown reports
 scripts/                             all deterministic logic
+coach/                               Coach Woogles study dashboard (local webapp)
 data/                                pipeline state and logs (gitignored, local-only)
 .github/                             workflows + committed pipeline state
 ```

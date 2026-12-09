@@ -1,0 +1,144 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Coach Woogles</title>
+<link href="https://fonts.googleapis.com/css2?family=Fjalla+One&family=Mulish:wght@400;600;700;800&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Woogles dark mode, from liwords-ui/src/color_modes.scss */
+:root{
+ --bg:#282828;--off:#313131;--card:#3a3a3a;--text:#e6e6e6;--dim:#a8a8a8;
+ --p-light:#135380;--p-middark:#7cc4e3;--p-dark:#c9f0ff;
+ --sec:#d79fdd;--sec-light:#6b268b;--sec-lighter:#2f1b39;
+ --lh:#313131;--lh-text:#b2dcf0;
+ --dls:#6dadc9;--tls:#115d92;--dws:#a9545a;--tws:#6b2125;--empty:#313131;
+ --tile:#baadbb;--tile-text:#313131;--warn:#f0a35e;
+ --deco:"Fjalla One",sans-serif;--sans:"Mulish",sans-serif;--tilef:"Roboto Mono",monospace;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 var(--sans)}
+header{height:60px;background:var(--off);display:flex;align-items:center;padding:0 24px;gap:12px;box-shadow:0 0 12px rgba(0,0,0,.3)}
+.logo{font:28px var(--deco);color:var(--p-dark);letter-spacing:.02em}
+.logo span{color:var(--sec)}
+header .date{margin-left:auto;color:var(--dim);font-weight:600}
+main{margin:24px 0;padding:0 32px;display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,3fr);gap:24px}
+#positions{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
+.pos{border-right:1px solid var(--off);border-bottom:1px solid var(--off)}
+.card{background:var(--card);border-radius:8px;box-shadow:0 0 12px rgba(0,0,0,.15);margin-bottom:24px;overflow:hidden}
+.card h3{margin:0;background:var(--lh);color:var(--lh-text);font:700 13px var(--sans);text-transform:uppercase;letter-spacing:.08em;padding:10px 16px}
+.card .body{padding:16px}
+.big{font:64px/1 var(--deco);color:var(--p-dark)}
+.dim{color:var(--dim);font-size:13px}
+.warnc{color:var(--warn)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:8px 16px;text-align:left;border-bottom:1px solid var(--off)}
+th{font-weight:700;color:var(--dim);font-size:12px;text-transform:uppercase}
+.bar{height:8px;background:var(--off);border-radius:4px;margin:6px 0}
+.bar i{display:block;height:100%;border-radius:4px;background:var(--p-middark)}
+.quota{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px}
+.quota .card{margin:0}
+.quota b{font:40px var(--deco);color:var(--p-dark)}
+.quota b small{font-size:20px;color:var(--dim)}
+.btn{display:inline-block;background:var(--sec-light);color:#fff;border-radius:4px;padding:6px 14px;font-weight:700;font-size:13px;text-decoration:none;border:0;cursor:pointer}
+.pos{display:flex;gap:20px;padding:16px}
+.board{display:grid;grid-template-columns:repeat(15,26px);gap:1px;background:var(--bg);padding:4px;border-radius:4px}
+.sq{width:26px;height:26px;background:var(--empty);border-radius:2px;font:700 9px/26px var(--sans);text-align:center;color:#fff}
+.sq.dls{background:var(--dls)}.sq.tls{background:var(--tls)}.sq.dws{background:var(--dws)}.sq.tws{background:var(--tws)}
+.rack{display:flex;gap:4px;margin:10px 0}
+.tile{width:34px;height:34px;background:var(--tile);color:var(--tile-text);border-radius:4px;font:700 20px/34px var(--tilef);text-align:center}
+.tile.blank{color:var(--sec-light)}
+details summary{cursor:pointer;color:var(--p-middark);font-weight:700}
+svg text{fill:var(--dim);font:11px var(--sans)}
+.dog{height:46px}
+.dogbig{float:right;height:110px;margin:-4px 0 0 12px}
+.pos{display:flex;flex-direction:column;gap:6px}
+.pos a.title{font:22px var(--deco);color:var(--p-dark);text-decoration:none}
+.pos a.title:hover{color:var(--sec)}
+.ans{display:flex;gap:8px;margin:4px 0}
+.ans input{flex:1;background:var(--off);color:var(--text);border:1px solid #555;border-radius:4px;padding:6px 10px;font:600 14px var(--tilef);text-transform:uppercase}
+.verdict{font:20px var(--deco)} .v-top{color:#7ce39a}.v-near{color:var(--p-middark)}.v-miss{color:var(--warn)}.v-uns{color:var(--dim)}
+.plays td{padding:4px 8px;font-family:var(--tilef);font-size:13px}
+.plays tr.you td{color:var(--sec)} .plays tr.best td{font-weight:700}
+</style>
+</head><body>
+<header><img src="woogles.png" class="dog" alt=""><div class="logo">Coach <span>Woogles</span></div><div class="date" id="today"></div></header>
+<main>
+<div>
+ <div class="card"><h3>WSC 2027 · Bangkok · 1 Sep</h3><div class="body">
+  <img src="woogles.png" class="dogbig" alt=""><div class="big" id="days"></div><div style="font-weight:700">days to go</div>
+ </div></div>
+ <div class="card"><h3>Cardbox</h3>
+  <table>
+   <tr><th>Source</th><th>Due</th><th>Done</th></tr>
+   <tr><td>Zyzzyva</td><td>412</td><td>0</td></tr>
+   <tr><td>WordVault</td><td>188</td><td>0</td></tr>
+  </table>
+ </div>
+</div>
+
+<div>
+ <div class="quota" id="quota"></div>
+ <div class="card"><h3>Blank bingos · Aerolith</h3><div class="body">
+  <svg id="spark" viewBox="0 0 1400 140" width="100%"></svg>
+  <div class="dim" id="aerostats"></div>
+ </div></div>
+ <div class="card"><h3>Positions · today</h3><div id="positions"></div></div>
+</div>
+</main>
+<script>
+const DAY=864e5, wsc=new Date('2027-09-01T00:00:00');
+const now=new Date(); now.setHours(0,0,0,0);
+document.getElementById('days').textContent=Math.round((wsc-now)/DAY);
+document.getElementById('today').textContent=now.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+
+const quotas=[["Blank bingos",1,3,"Aerolith rounds"],["Cardbox",120,300,"Zyzzyva + WordVault reviews"],["Positions",2,5,"past mistakes"]];
+document.getElementById('quota').innerHTML=quotas.map(([n,d,t,u])=>
+ `<div class="card"><h3>${n}</h3><div class="body"><b>${d}<small> / ${t}</small></b><div class="bar"><i style="width:${100*d/t}%"></i></div><div class="dim">${u}</div></div></div>`).join('');
+
+// Daily scores from the "2026 Aerolith" sheet, Jan-Feb 2026
+const aero=[65.5,80.4,73.7,73.5,72.8,72.6,78.5,79.1,78.2,58.6,79.4,64.5,76.7,75.7,75,75.2,70.8,64.4,73.6,73.7,74.5,76.4,75,75.9,72.7,63.7,73.2,70.9,86.9,73,79.4,85,74.7,77.8,86,77.4,83.2,72.2,81.5];
+const lo=55,hi=90,W=1370,x=i=>30+i*W/(aero.length-1),y=v=>130-(v-lo)/(hi-lo)*120;
+document.getElementById('spark').innerHTML=[60,75,90].map(v=>
+ `<line x1=30 x2=1400 y1=${y(v)} y2=${y(v)} stroke="#313131"/><text x=0 y=${y(v)+4}>${v}</text>`).join('')+
+ `<polyline fill=none stroke="var(--p-middark)" stroke-width=2.5 points="${aero.map((v,i)=>`${x(i)},${y(v)}`).join(' ')}"/>`+
+ aero.map((v,i)=>`<circle cx=${x(i)} cy=${y(v)} r=3 fill="${v>=80?'var(--sec)':'var(--p-middark)'}"/>`).join('');
+const avg=aero.reduce((a,b)=>a+b)/aero.length, last7=aero.slice(-7).reduce((a,b)=>a+b)/7;
+document.getElementById('aerostats').textContent=`avg ${avg.toFixed(1)} · last 7 ${last7.toFixed(1)} · best ${Math.max(...aero)}`;
+
+const PER_DAY=5, pct=x=>(100*x).toFixed(1)+'%';
+const PHASE={PHASE_EARLY_MID:'early/mid',PHASE_LATE:'late',PHASE_PRE_ENDGAME:'pre-endgame',PHASE_ENDGAME:'endgame'};
+const rack=r=>`<div class="rack">${[...r].map(t=>`<div class="tile ${t=='?'?'blank':''}">${t=='?'?'':t}</div>`).join('')}</div>`;
+// "D7 PUE.LO": dots are played-through tiles; accept them or the full word.
+const norm=m=>m.trim().toUpperCase().replace(/\s+/g,' ');
+function matches(input,move){
+ const [ci,wi]=norm(input).split(' '),[cm,wm]=norm(move).split(' ');
+ if(!wm) return norm(input)===norm(move);
+ if(ci!==cm||!wi) return false;
+ return wi===wm || wi.replace(/\./g,'')===wm.replace(/\./g,'')
+   || new RegExp('^'+wm.replace(/\./g,'[A-Z]+?')+'$').test(wi);
+}
+let ALL=[];
+function grade(n){
+ const p=ALL[n], el=document.getElementById('a'+n), out=document.getElementById('r'+n), input=el.value;
+ if(!input.trim()) return;
+ const top=[...p.top].sort((a,b)=>b.win-a.win);
+ const hit=top.findIndex(m=>matches(input,m.move));
+ let v,cls,loss=null;
+ if(hit<0){v='Unscored - not among BestBot\'s candidates';cls='v-uns';}
+ else{loss=top[0].win-top[hit].win; if(hit===0){v='Top play';cls='v-top';}else if(loss<0.02){v=`Near top (-${pct(loss)})`;cls='v-near';}else{v=`Miss (-${pct(loss)})`;cls='v-miss';}}
+ out.innerHTML=`<div class="verdict ${cls}">${v}</div><table class="plays">${top.map((m,i)=>
+  `<tr class="${i===0?'best':''} ${m.mine?'you':''}"><td>${m.move}</td><td>${m.score}</td><td>${pct(m.win)}</td><td>${m.mine?'played in game':''}${i===hit?' ← your answer':''}</td></tr>`).join('')}</table>`;
+ el.disabled=true;
+ fetch('/log',{method:'POST',body:JSON.stringify({kind:'position',game_id:p.game_id,turn:p.turn,answer:norm(input),rank:hit,win_loss:loss})});
+}
+fetch('positions.json').then(r=>r.json()).then(all=>{
+ ALL=all;
+ const day=Math.floor(now/DAY), start=(day*PER_DAY)%all.length;
+ const idx=Array.from({length:PER_DAY},(_,i)=>(start+i)%all.length);
+ document.getElementById('positions').innerHTML=idx.map(n=>{const p=all[n];return `
+  <div class="pos body"><a class="title" href="${p.url}" target="_blank">Position #${n+1}</a>
+   <div class="dim">${p.collection} · ${p.chapter} · turn ${p.turn} · ${PHASE[p.phase]||p.phase}</div>${rack(p.rack)}
+   <div class="ans"><input id="a${n}" placeholder="e.g. 8D WORD or exchange" onkeydown="if(event.key==='Enter')grade(${n})"><button class="btn" onclick="grade(${n})">Check</button></div>
+   <div id="r${n}"></div></div>`}).join('');
+});
+</script>
+
+</body></html>
