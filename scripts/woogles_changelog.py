@@ -3,8 +3,9 @@
 Pulls PRs merged across Woogles' repos over the last week, 4 weeks and 13 weeks
 (all ending last Sunday - weeks run Monday-Sunday), has Claude label each one
 (feature / improvement / fix / infra / docs / release), counts them, reads the
-week's Discord chatter in a handful of channels, and asks Claude for a short
-draft blog post. Emails the draft, the stats and the linked feature list to
+week's Discord chatter in a handful of channels, asks Claude for a short
+draft blog post, then has a second Claude pass edit it for completeness,
+relevance, brevity, clarity and use of player feedback. Emails the draft, the stats and the linked feature list to
 CHANGELOG_RECIPIENTS (comma-separated; a secret, since this repo is public).
 
 Env:
@@ -27,7 +28,7 @@ from datetime import date, datetime, timedelta, timezone
 import anthropic
 import requests
 
-from generate_report_email import MODEL, refresh_ci_identity_token, send_email
+from generate_report_email import refresh_ci_identity_token, send_email
 
 REPOS = [
     "woogles-io/liwords",
@@ -53,6 +54,13 @@ DISCORD_CHANNELS = {
 DISCORD_PAGES_PER_CHANNEL = 5
 CATEGORIES = ["feature", "improvement", "fix", "infra", "docs", "release"]
 DRY_RUN = os.environ.get("DRY_RUN") == "1"
+# One model per step, matched to the judgment it needs. Labelling ~500 PR
+# titles into six buckets is bulk, mechanical work; drafting is writing to a
+# brief; the editor decides what matters most to players and checks every
+# claim against the sources, which is the hardest call in the pipeline.
+LABEL_MODEL = "claude-haiku-5-5"
+WRITER_MODEL = "claude-sonnet-5-5"
+EDITOR_MODEL = "claude-opus-5-5"
 
 
 def windows(as_of):
@@ -140,10 +148,10 @@ def discord_messages(start):
     return sorted(out, key=lambda m: m["ts"])
 
 
-def claude_text(client, prompt, max_tokens, think=True):
+def claude_text(client, model, prompt, max_tokens, think=True):
     refresh_ci_identity_token()
     resp = client.messages.create(
-        model=MODEL, max_tokens=max_tokens,
+        model=model, max_tokens=max_tokens,
         messages=[{"role": "user", "content": prompt}],
         **({} if think else {"thinking": {"type": "disabled"}}),
     )
@@ -171,7 +179,7 @@ Categories:
 </prs>
 
 Reply with only a JSON object mapping each id to its category."""
-        text = claude_text(client, prompt, 8000, think=False)
+        text = claude_text(client, LABEL_MODEL, prompt, 8000, think=False)
         got = json.loads(text[text.find("{"):text.rfind("}") + 1])
         labels.update({k: v for k, v in got.items() if v in CATEGORIES})
     for p in prs:
@@ -203,21 +211,15 @@ def user_facing(prs, w):
     return [p for p in prs if in_window(p, w) and p["category"] in ("feature", "improvement")]
 
 
-def draft_post(client, prs, wins, chatter):
+def source_material(prs, wins, chatter):
+    """Everything the writer and the editor both see, so the editor can check
+    the draft against the same facts rather than against the draft alone."""
     def brief(ps):
         return "\n".join(f"- [{p['id']}] ({p['category']}, {p['merged']}) {p['title']} :: {p['body'][:200]!r}" for p in ps)
     week, month, quarter = wins["week"], wins["month"], wins["quarter"]
     major_fixes = [p for p in prs if in_window(p, week) and p["category"] == "fix"]
     chat = "\n".join(f"[{m['channel']} {m['ts']} +{m['reactions']}] {m['content']}" for m in chatter[-600:])
-    prompt = f"""Draft a short "What's new on Woogles" blog post for the week {week[0]} to {week[1]}, for woogles.io players. It covers Woogles and its sibling projects (the Macondo engine and its desktop app, Aerolith word study); call each by its name.
-
-Style: crisp and concise. Plain language a player understands, no internal jargon, no PR numbers in the prose. Lead with the 3-6 most meaningful new features this week, each a short bolded name plus one or two sentences on what it lets players do. Group smaller improvements into one brief "Also new" list. Mention a bug fix only if players would genuinely have noticed it. Skip infra entirely. Never use an em dash; use a plain hyphen. Markdown, starting with a "## " title. No sign-off, no meta-commentary.
-
-If the Discord chatter shows players reacting to something that shipped (praise, confusion, complaints, requests), add a short "What players are saying" paragraph summarising the reaction in aggregate. Never name or quote a Discord user. If there is no reaction to anything that shipped, leave the section out.
-
-End with a one-paragraph "Bigger picture" placing the week in the last month and quarter, using the larger themes below (e.g. a new analyzer, chat, tournament tools) rather than counts.
-
-This week's user-facing PRs:
+    return f"""This week's user-facing PRs:
 {brief(user_facing(prs, week))}
 
 This week's fixes (mention only the notable ones):
@@ -233,7 +235,72 @@ Discord messages this week (channel, time, reaction count):
 <discord>
 {chat or '(none)'}
 </discord>"""
-    return claude_text(client, prompt, 16000)
+
+
+IMPORTANCE = """Rank by how much a change alters what players can do or see. A brand-new product or surface outranks a refinement of an existing one, however much chatter the refinement drew; a change every player meets (ratings, the lobby) outranks one few will touch. Discord volume is evidence of interest, not of importance."""
+
+
+BRIEF = """A short "What's new on Woogles" blog post for woogles.io players. It covers Woogles and its sibling projects (the Macondo engine and its desktop app, Aerolith word study); call each by its name.
+
+Style: crisp and concise. Plain language a player understands, no internal jargon, no PR numbers in the prose. Give the 3-6 biggest new features each a short bolded name plus one or two sentences, and group smaller improvements into one brief "Also new" list. Mention a bug fix only if players would genuinely have noticed it. Skip infra entirely. Never use an em dash; use a plain hyphen. Markdown, starting with a "## " title. No sign-off, no meta-commentary.
+
+If the Discord chatter shows players reacting to something that shipped (praise, confusion, complaints, requests), add a short "What players are saying" section summarising the reaction in aggregate, feature by feature where there is reaction to more than one. Never name or quote a Discord user. If there is no reaction to anything that shipped, leave the section out.
+
+End with a one-paragraph "Bigger picture" placing the week in the last month and quarter, using the larger themes rather than counts."""
+
+
+def draft_post(client, prs, wins, chatter):
+    week = wins["week"]
+    prompt = f"""Write this post for the week {week[0]} to {week[1]}.
+
+<brief>
+{BRIEF}
+</brief>
+
+{source_material(prs, wins, chatter)}"""
+    return claude_text(client, WRITER_MODEL, prompt, 16000)
+
+
+def edit_post(client, draft, prs, wins, chatter):
+    """The editor: review the draft against the brief and the sources, then rewrite.
+    Returns (notes, revised post); falls back to the draft if the reply is malformed."""
+    week = wins["week"]
+    prompt = f"""You are the editor of a weekly "What's new on Woogles" post for the week {week[0]} to {week[1]}. A writer produced the draft below from the sources below, to the brief below.
+
+Judge the draft on:
+1. Completeness - is every meaningful user-facing change this week present? Check the sources line by line.
+2. Relevance and importance - you, not the writer, decide what leads. Rank this week's changes yourself from the sources, then reorder the post to match: what leads, what drops to "Also new", what is cut. Is anything there that players would not care about?
+   {IMPORTANCE}
+3. Brevity - cut every sentence that does not earn its place.
+4. Clarity - would a typical player understand each item without knowing the codebase?
+5. Player feedback - was the Discord reaction to what shipped gathered faithfully (all features that drew reaction, not only the loudest), summarised without names, and reflected where it matters (e.g. a confusion players voiced is answered in the item itself)? Is any claim about player reaction unsupported by the messages?
+
+Then rewrite the post to fix every problem you found. Keep what already works.
+
+Reply in exactly this form:
+<notes>
+One line per criterion: its name, a verdict, and what you changed (or "no change").
+</notes>
+<post>
+The revised post, markdown.
+</post>
+
+<brief>
+{BRIEF}
+</brief>
+
+<draft>
+{draft}
+</draft>
+
+{source_material(prs, wins, chatter)}"""
+    text = claude_text(client, EDITOR_MODEL, prompt, 20000)
+    notes, post = (text.split(f"<{t}>", 1)[1].split(f"</{t}>", 1)[0].strip() if f"<{t}>" in text else ""
+                   for t in ("notes", "post"))
+    if not post:
+        print("Editor reply malformed; sending the unedited draft", file=sys.stderr)
+        return "", draft
+    return notes, post
 
 
 def main():
@@ -247,7 +314,8 @@ def main():
     chatter = [m for m in chatter if m["ts"][:10] <= str(week[1])]
     client = anthropic.Anthropic()
     classify(client, prs)
-    post = draft_post(client, prs, wins, chatter)
+    draft = draft_post(client, prs, wins, chatter)
+    editor_notes, post = edit_post(client, draft, prs, wins, chatter)
 
     feature_list = "\n".join(
         f"- **{p['category']}** [{p['title']}]({p['url']}) ({p['id']}, {p['author']})"
@@ -265,6 +333,10 @@ PRs merged, by category, in windows ending {week[1]}:
 By repo this week: {by_repo(prs, week) or 'none'}
 
 Discord messages read this week: {len(chatter)}{'' if os.environ.get('DISCORD_TOKEN') else ' (Discord not configured)'}
+
+## Editor's notes
+
+{editor_notes or 'None.'}
 
 ## This week's user-facing PRs
 
