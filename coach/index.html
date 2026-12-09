@@ -20,7 +20,6 @@ header{height:60px;background:var(--off);display:flex;align-items:center;padding
 .logo span{color:var(--sec)}
 header .date{margin-left:auto;color:var(--dim);font-weight:600}
 main{margin:24px 0;padding:0 32px;display:grid;grid-template-columns:minmax(320px,1fr) minmax(0,3fr);gap:24px}
-#positions{display:grid;grid-template-columns:repeat(auto-fill,minmax(560px,1fr))}
 .pos{border-right:1px solid var(--off);border-bottom:1px solid var(--off)}
 .card{background:var(--card);border-radius:8px;box-shadow:0 0 12px rgba(0,0,0,.15);margin-bottom:24px;overflow:hidden}
 .card h3{margin:0;background:var(--lh);color:var(--lh-text);font:700 13px var(--sans);text-transform:uppercase;letter-spacing:.08em;padding:10px 16px}
@@ -57,6 +56,11 @@ svg text{fill:var(--dim);font:11px var(--sans)}
 .verdict{font:20px var(--deco)} .v-top{color:#7ce39a}.v-near{color:var(--p-middark)}.v-miss{color:var(--warn)}.v-uns{color:var(--dim)}
 .plays td{padding:4px 8px;font-family:var(--tilef);font-size:13px}
 .plays tr.you td{color:var(--sec)} .plays tr.best td{font-weight:700}
+.ptab td{padding:6px 12px;white-space:nowrap}
+.ptab a{color:var(--p-dark);font-weight:800;text-decoration:none}
+.ptab .rk{font:700 15px var(--tilef);letter-spacing:.15em}
+.ptab input{width:150px;background:var(--off);color:var(--text);border:1px solid #555;border-radius:4px;padding:3px 8px;font:600 13px var(--tilef);text-transform:uppercase}
+.ptab td:last-child{font-weight:700;white-space:normal}
 </style>
 </head><body>
 <header><img src="woogles.png" class="dog" alt=""><div class="logo">Coach <span>Woogles</span></div><div class="date" id="today"></div></header>
@@ -122,10 +126,9 @@ function grade(n){
  const top=[...p.top].sort((a,b)=>b.win-a.win);
  const hit=top.findIndex(m=>matches(input,m.move));
  let v,cls,loss=null;
- if(hit<0){v='Unscored - not among BestBot\'s candidates';cls='v-uns';}
+ if(hit<0){v='Unscored';cls='v-uns';}
  else{loss=top[0].win-top[hit].win; if(hit===0){v='Top play';cls='v-top';}else if(loss<0.02){v=`Near top (-${pct(loss)})`;cls='v-near';}else{v=`Miss (-${pct(loss)})`;cls='v-miss';}}
- out.innerHTML=`<div class="verdict ${cls}">${v}</div><table class="plays">${top.map((m,i)=>
-  `<tr class="${i===0?'best':''} ${m.mine?'you':''}"><td>${m.move}</td><td>${m.score}</td><td>${pct(m.win)}</td><td>${m.mine?'played in game':''}${i===hit?' ← your answer':''}</td></tr>`).join('')}</table>`;
+ out.innerHTML=`<span class="${cls}">${v}</span> <span class="dim">· best ${top[0].move} ${top[0].score}</span>`;
  el.disabled=true;
  fetch('/log',{method:'POST',body:JSON.stringify({kind:'position',game_id:p.game_id,turn:p.turn,answer:norm(input),rank:hit,win_loss:loss})});
 }
@@ -133,11 +136,12 @@ fetch('positions.json').then(r=>r.json()).then(all=>{
  ALL=all;
  const day=Math.floor(now/DAY), start=(day*PER_DAY)%all.length;
  const idx=Array.from({length:PER_DAY},(_,i)=>(start+i)%all.length);
- document.getElementById('positions').innerHTML=idx.map(n=>{const p=all[n];return `
-  <div class="pos body"><a class="title" href="${p.url}" target="_blank">Position #${n+1}</a>
-   <div class="dim">${p.collection} · ${p.chapter} · turn ${p.turn} · ${PHASE[p.phase]||p.phase}</div>${rack(p.rack)}
-   <div class="ans"><input id="a${n}" placeholder="e.g. 8D WORD or exchange" onkeydown="if(event.key==='Enter')grade(${n})"><button class="btn" onclick="grade(${n})">Check</button></div>
-   <div id="r${n}"></div></div>`}).join('');
+ document.getElementById('positions').innerHTML=`<table class="ptab">`+idx.map(n=>{const p=all[n];return `
+  <tr><td><a href="${p.url}" target="_blank">Position #${n+1}</a></td>
+   <td class="dim">${p.chapter} · T${p.turn} · ${PHASE[p.phase]||p.phase}</td>
+   <td class="rk">${p.rack}</td>
+   <td><input id="a${n}" placeholder="8D WORD" onkeydown="if(event.key==='Enter')grade(${n})"></td>
+   <td id="r${n}"></td></tr>`}).join('')+`</table>`;
 });
 </script>
 
