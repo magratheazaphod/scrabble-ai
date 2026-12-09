@@ -44,6 +44,7 @@ REPOS = [
 ]
 # Where players talk about what shipped. Reads are sequential, capped, and
 # run once a week: the bot is a guest on a volunteer-run server.
+DISCORD_GUILD = "741321677828522035"
 DISCORD_CHANNELS = {
     "769344082543509554": "announcements",
     "768500754654429275": "general",
@@ -64,11 +65,35 @@ WRITER_MODEL = "claude-sonnet-5-5"
 EDITOR_MODEL = "claude-opus-5-5"
 
 
-def windows(as_of):
-    """(start, end) dates for week/month/quarter, all ending the last Sunday before as_of."""
+STATE_PATH = os.path.join(os.path.dirname(__file__), "..", ".github", "changelog-state.json")
+
+
+def windows(as_of, covered_through=None):
+    """(start, end) dates for week/month/quarter, all ending the last Sunday before as_of.
+
+    The "week" starts the day after the last issue's coverage ended, so
+    consecutive issues never share a PR and a missed Monday folds into the
+    next issue instead of being skipped."""
     end = as_of - timedelta(days=as_of.weekday() + 1)  # last Sunday
-    return {name: (end - timedelta(weeks=n) + timedelta(days=1), end)
+    wins = {name: (end - timedelta(weeks=n) + timedelta(days=1), end)
             for name, n in (("week", 1), ("month", 4), ("quarter", 13))}
+    if covered_through:
+        wins["week"] = (covered_through + timedelta(days=1), end)
+    return wins
+
+
+def load_state():
+    try:
+        with open(STATE_PATH) as f:
+            return json.load(f)
+    except FileNotFoundError:
+        return {}
+
+
+def save_state(state):
+    with open(STATE_PATH, "w") as f:
+        json.dump(state, f, indent=2)
+        f.write("\n")
 
 
 def github_token():
@@ -140,6 +165,7 @@ def discord_messages(start):
                 if m["author"].get("bot") or not m["content"].strip():
                     continue
                 out.append({"channel": name, "ts": m["timestamp"][:16],
+                            "url": f"https://discord.com/channels/{DISCORD_GUILD}/{cid}/{m['id']}",
                             "content": m["content"][:400],
                             "reactions": sum(x["count"] for x in m.get("reactions", []))})
             after = max(batch, key=lambda m: int(m["id"]))["id"]
@@ -219,7 +245,7 @@ def source_material(prs, wins, chatter):
         return "\n".join(f"- [{p['id']}] ({p['category']}, {p['merged']}) {p['title']} :: {p['body'][:200]!r}" for p in ps)
     week, month, quarter = wins["week"], wins["month"], wins["quarter"]
     major_fixes = [p for p in prs if in_window(p, week) and p["category"] == "fix"]
-    chat = "\n".join(f"[{m['channel']} {m['ts']} +{m['reactions']}] {m['content']}" for m in chatter[-600:])
+    chat = "\n".join(f"[#{i} {m['channel']} {m['ts']} +{m['reactions']}] {m['content']}" for i, m in enumerate(chatter))
     return f"""This week's user-facing PRs:
 {brief(user_facing(prs, week))}
 
@@ -232,7 +258,7 @@ User-facing PRs in the last 4 weeks ({month[0]} to {month[1]}):
 User-facing PR titles in the last 13 weeks:
 {chr(10).join('- ' + p['title'] for p in user_facing(prs, quarter))}
 
-Discord messages this week (channel, time, reaction count):
+Discord messages this week (index, channel, time, reaction count):
 <discord>
 {chat or '(none)'}
 </discord>"""
@@ -269,7 +295,7 @@ IMPORTANCE = """Rank by how much a change alters what players can do or see. A b
 
 BRIEF = """A short "What's new on Woogles" blog post for woogles.io players. It covers Woogles and its sibling projects (the Macondo engine and its desktop app, Aerolith word study); call each by its name.
 
-Style: crisp and concise. Plain language a player understands, no internal jargon, no PR numbers in the prose. Give the 3-6 biggest new features each a short bolded name plus one or two sentences, and group smaller improvements into one brief "Also new" list. Mention a bug fix only if players would genuinely have noticed it. Skip infra entirely. Never use an em dash; use a plain hyphen. Markdown, starting with a "## " title. No sign-off, no meta-commentary.
+Style: crisp and concise. Readers are word game regulars: use the community's own terms where they are the precise name (sim, equity, leave, bingo, COP, Gibson, VOID, CSW/NWL, correspondence, ultrablitz), without overdoing it. Never use codebase internals (table, flag, proto, service names). No PR numbers in the prose. Give the 3-6 biggest new features each a short bolded name plus one or two sentences, and group smaller improvements into one brief "Also new" list. Mention a bug fix only if players would genuinely have noticed it. Skip infra entirely. Never use an em dash; use a plain hyphen. Markdown, starting with a "## " title. No sign-off, no meta-commentary.
 
 Link each feature's bolded name to the page where a player can see or use it, choosing only from the pages below; if none fits, leave it unlinked. Never invent or guess a URL.
 
@@ -277,9 +303,9 @@ Link each feature's bolded name to the page where a player can see or use it, ch
 {pages}
 </pages>
 
-If the Discord chatter shows players reacting to something that shipped (praise, confusion, complaints, requests), add a short "What players are saying" section summarising the reaction in aggregate, feature by feature where there is reaction to more than one. Never name or quote a Discord user. If there is no reaction to anything that shipped, leave the section out.
+After the features, put the line {{{{QUOTE}}}} on its own; the script swaps in one player quote there. Write nothing about what players said, felt or asked anywhere in the post: the verified quote is the only player voice. Never invent or paraphrase player feedback.
 
-End with a one-paragraph "Bigger picture" placing the week in the last month and quarter, using the larger themes rather than counts.""".format(
+End with a "### Bigger picture" of exactly three sentences placing the week in the last month and quarter, using the larger themes rather than counts.""".format(
     pages="\n".join(f"{u} - {d}" for u, d in SITE_PAGES.items()))
 
 
@@ -306,17 +332,21 @@ Judge the draft on:
 2. Relevance and importance - you, not the writer, decide what leads. Rank this week's changes yourself from the sources, then reorder the post to match: what leads, what drops to "Also new", what is cut. Is anything there that players would not care about?
    {IMPORTANCE}
 3. Brevity - cut every sentence that does not earn its place.
-4. Clarity - would a typical player understand each item without knowing the codebase? Does each feature link to the page where a player finds it, and is every link one from the brief's page list and the right page for that feature? Remove any link not on the list.
-5. Player feedback - was the Discord reaction to what shipped gathered faithfully (all features that drew reaction, not only the loudest), summarised without names, and reflected where it matters (e.g. a confusion players voiced is answered in the item itself)? Is any claim about player reaction unsupported by the messages?
+4. Clarity - would a regular Woogles player follow each item? Community terms (sim, equity, COP, Gibson, VOID...) are welcome where precise; codebase internals are not. Does each feature link to the page where a player finds it, and is every link one from the brief's page list and the right page for that feature? Remove any link not on the list.
+5. Player feedback - pick 2-3 candidate quotes from the Discord messages: players reacting to something that shipped this week, each one short (one or two sentences), vivid and fair to the overall mood, ideally about different features. Copy each quote verbatim from a single message (you may cut it down to a contiguous excerpt, but change no word). Order them best first; the first goes in the post. Then remove every other statement anywhere in the post about what players said, felt, asked or did in reaction: only the verified quote may speak for players.
+   Bigger picture must be exactly three sentences.
 
 Then rewrite the post to fix every problem you found. Keep what already works.
 
 Reply in exactly this form:
 <notes>
-One line per criterion: its name, a verdict, and what you changed (or "no change").
+One line per criterion, at most 12 words each: what you changed, or "no change".
 </notes>
+<quotes>
+One per line: the message index, a tab, the verbatim excerpt.
+</quotes>
 <post>
-The revised post, markdown.
+The revised post, markdown, keeping the {{{{QUOTE}}}} line.
 </post>
 
 <brief>
@@ -329,12 +359,40 @@ The revised post, markdown.
 
 {source_material(prs, wins, chatter)}"""
     text = claude_text(client, EDITOR_MODEL, prompt, 20000)
-    notes, post = (text.split(f"<{t}>", 1)[1].split(f"</{t}>", 1)[0].strip() if f"<{t}>" in text else ""
-                   for t in ("notes", "post"))
+    notes, quote_lines, post = (
+        text.split(f"<{t}>", 1)[1].split(f"</{t}>", 1)[0].strip() if f"<{t}>" in text else ""
+        for t in ("notes", "quotes", "post"))
     if not post:
         print("Editor reply malformed; sending the unedited draft", file=sys.stderr)
         post = draft
-    return notes, strip_unknown_links(post)
+    quotes = verified_quotes(quote_lines, chatter)
+    block = f"### From the community\n\n> {quotes[0]['quote']}\n\n- a player on the Woogles Discord" if quotes else ""
+    if "{{QUOTE}}" in post:
+        post = post.replace("{{QUOTE}}", block)
+    elif block:
+        post = post.replace("### Bigger picture", block + "\n\n### Bigger picture")
+    return notes, strip_unknown_links(post), quotes
+
+
+def verified_quotes(lines, chatter):
+    """Keep only quotes that really are a verbatim excerpt of the message they
+    cite. A quote is a player's own words: an invented or reworded one must
+    never reach a post."""
+    def norm(t):
+        return " ".join(t.replace("\u2019", "'").split()).lower()
+    out = []
+    for line in lines.splitlines():
+        idx, _, q = line.partition("\t")
+        q = q.strip().strip('"').strip()
+        try:
+            m = chatter[int(idx.strip().lstrip("#"))]
+        except (ValueError, IndexError):
+            continue
+        if q and norm(q) in norm(m["content"]):
+            out.append({"quote": q, "channel": m["channel"], "url": m["url"]})
+        else:
+            print(f"Dropping a quote not found verbatim in message {idx}", file=sys.stderr)
+    return out
 
 
 def strip_unknown_links(md):
@@ -353,17 +411,26 @@ def strip_unknown_links(md):
 
 def main():
     as_of = date.fromisoformat(os.environ["AS_OF"]) if os.environ.get("AS_OF") else date.today()
-    wins = windows(as_of)
+    state = load_state()
+    covered = date.fromisoformat(state["covered_through"]) if state.get("covered_through") else None
+    wins = windows(as_of, covered)
     week = wins["week"]
+    if week[0] > week[1]:
+        print(f"Already covered through {covered}; nothing new.", file=sys.stderr)
+        return
     print(f"Fetching PRs merged {wins['quarter'][0]}..{week[1]}", file=sys.stderr)
-    prs = fetch_prs(*wins["quarter"])
+    prs = fetch_prs(min(wins["quarter"][0], week[0]), week[1])
+    # Belt and braces with the date bounds: a PR already featured never returns.
+    cited = set(state.get("cited", []))
+    prs = [p for p in prs if not (in_window(p, week) and p["id"] in cited)]
     print(f"{len(prs)} PRs; reading Discord", file=sys.stderr)
     chatter = discord_messages(week[0])
     chatter = [m for m in chatter if m["ts"][:10] <= str(week[1])]
     client = anthropic.Anthropic()
     classify(client, prs)
     draft = draft_post(client, prs, wins, chatter)
-    editor_notes, post = edit_post(client, draft, prs, wins, chatter)
+    editor_notes, post, quotes = edit_post(client, draft, prs, wins, chatter)
+    alternates = "\n".join(f"- \"{q['quote']}\" ([#{q['channel']}]({q['url']}))" for q in quotes)
 
     feature_list = "\n".join(
         f"- **{p['category']}** [{p['title']}]({p['url']}) ({p['id']}, {p['author']})"
@@ -380,15 +447,20 @@ PRs merged, by category, in windows ending {week[1]}:
 
 By repo this week: {by_repo(prs, week) or 'none'}
 
-Discord messages read this week: {len(chatter)}{'' if os.environ.get('DISCORD_TOKEN') else ' (Discord not configured)'}
+Discord messages this week: {len(chatter)}, from everyone posting in #{', #'.join(DISCORD_CHANNELS.values())}{'' if os.environ.get('DISCORD_TOKEN') else ' (Discord not configured)'}
 
-## Editor's notes
+## Quote candidates
 
-{editor_notes or 'None.'}
+The first is in the post. Swap in another if you prefer; consider asking the player before publishing.
+
+{alternates or 'None found this week.'}
+
 
 ## This week's user-facing PRs
 
 {feature_list or 'None.'}
+
+<small>Editor: {' · '.join(l.strip('-* ').strip() for l in editor_notes.splitlines() if l.strip()) or 'no changes'}</small>
 """
     subject = f"Woogles changelog draft: week of {week[0]}"
     recipients = os.environ.get("CHANGELOG_RECIPIENTS", "").strip()
@@ -396,6 +468,9 @@ Discord messages read this week: {len(chatter)}{'' if os.environ.get('DISCORD_TO
         print(f"Subject: {subject}\n\n{body}")
         return
     send_email(body, recipients, subject)
+    this_issue = [p["id"] for p in prs if in_window(p, week)]
+    save_state({"covered_through": str(week[1]),
+                "cited": sorted(cited | set(this_issue))[-3000:]})
     print(f"Sent to {len(recipients.split(','))} recipient(s)", file=sys.stderr)
 
 

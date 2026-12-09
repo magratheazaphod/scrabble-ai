@@ -8,7 +8,8 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  # Commits .github/changelog-state.json, which stops a PR reappearing.
+  contents: write
   # GitHub OIDC token, exchanged for a short-lived Claude API token (WIF).
   id-token: write
 
@@ -31,3 +32,15 @@ jobs:
           GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
           GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
           CHANGELOG_RECIPIENTS: ${{ secrets.CHANGELOG_RECIPIENTS }}
+      - name: Commit changelog state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add .github/changelog-state.json
+          git diff --cached --quiet && exit 0
+          git commit -m "Update changelog state ($(date -u +%Y-%m-%d))"
+          for i in 1 2 3; do
+            git push origin HEAD:master && break
+            [ "$i" = 3 ] && exit 1
+            sleep $((i * 5)); git pull --rebase origin master
+          done
