@@ -19,6 +19,7 @@ Env:
 
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -237,6 +238,32 @@ Discord messages this week (channel, time, reaction count):
 </discord>"""
 
 
+# Where a player can go to see a feature. Stable pages only - per-game,
+# per-user and per-tournament URLs are left out. Taken from liwords-ui's
+# router and settings shortcuts (settings/settings.tsx); add a page here when
+# a new top-level one ships. Links in the post must come from this list.
+SITE_PAGES = {
+    "https://woogles.io/": "lobby: seeks, live games, ratings shown beside names",
+    "https://woogles.io/tournaments": "tournament list, online and in-person",
+    "https://woogles.io/new-tournament": "create a tournament or club (directors)",
+    "https://woogles.io/clubs": "clubs",
+    "https://woogles.io/leagues": "Woogles League: seasons, divisions, standings",
+    "https://woogles.io/broadcasts": "live broadcasts of over-the-board events",
+    "https://woogles.io/puzzle": "puzzles",
+    "https://woogles.io/editor": "board editor: annotate a game, computer analysis",
+    "https://woogles.io/profile/": "your profile: ratings, stats, recent games",
+    "https://woogles.io/settings/preferences": "preferences: board, tiles, confirm plays, notifications",
+    "https://woogles.io/settings/personal": "personal info, email",
+    "https://woogles.io/settings/integrations": "integrations",
+    "https://woogles.io/settings/blocked": "blocked players",
+    "https://woogles.io/settings/api": "API keys",
+    "https://woogles.io/docs": "help and manuals",
+    "https://woogles.io/about": "about Woogles",
+    "https://woogles.io/donate": "donate",
+    "https://domino14.github.io/macondo": "Macondo engine and desktop app: download and docs",
+    "https://aerolith.org": "Aerolith word study: WordVault, Wordwalls",
+}
+
 IMPORTANCE = """Rank by how much a change alters what players can do or see. A brand-new product or surface outranks a refinement of an existing one, however much chatter the refinement drew; a change every player meets (ratings, the lobby) outranks one few will touch. Discord volume is evidence of interest, not of importance."""
 
 
@@ -244,9 +271,16 @@ BRIEF = """A short "What's new on Woogles" blog post for woogles.io players. It 
 
 Style: crisp and concise. Plain language a player understands, no internal jargon, no PR numbers in the prose. Give the 3-6 biggest new features each a short bolded name plus one or two sentences, and group smaller improvements into one brief "Also new" list. Mention a bug fix only if players would genuinely have noticed it. Skip infra entirely. Never use an em dash; use a plain hyphen. Markdown, starting with a "## " title. No sign-off, no meta-commentary.
 
+Link each feature's bolded name to the page where a player can see or use it, choosing only from the pages below; if none fits, leave it unlinked. Never invent or guess a URL.
+
+<pages>
+{pages}
+</pages>
+
 If the Discord chatter shows players reacting to something that shipped (praise, confusion, complaints, requests), add a short "What players are saying" section summarising the reaction in aggregate, feature by feature where there is reaction to more than one. Never name or quote a Discord user. If there is no reaction to anything that shipped, leave the section out.
 
-End with a one-paragraph "Bigger picture" placing the week in the last month and quarter, using the larger themes rather than counts."""
+End with a one-paragraph "Bigger picture" placing the week in the last month and quarter, using the larger themes rather than counts.""".format(
+    pages="\n".join(f"{u} - {d}" for u, d in SITE_PAGES.items()))
 
 
 def draft_post(client, prs, wins, chatter):
@@ -272,7 +306,7 @@ Judge the draft on:
 2. Relevance and importance - you, not the writer, decide what leads. Rank this week's changes yourself from the sources, then reorder the post to match: what leads, what drops to "Also new", what is cut. Is anything there that players would not care about?
    {IMPORTANCE}
 3. Brevity - cut every sentence that does not earn its place.
-4. Clarity - would a typical player understand each item without knowing the codebase?
+4. Clarity - would a typical player understand each item without knowing the codebase? Does each feature link to the page where a player finds it, and is every link one from the brief's page list and the right page for that feature? Remove any link not on the list.
 5. Player feedback - was the Discord reaction to what shipped gathered faithfully (all features that drew reaction, not only the loudest), summarised without names, and reflected where it matters (e.g. a confusion players voiced is answered in the item itself)? Is any claim about player reaction unsupported by the messages?
 
 Then rewrite the post to fix every problem you found. Keep what already works.
@@ -299,8 +333,22 @@ The revised post, markdown.
                    for t in ("notes", "post"))
     if not post:
         print("Editor reply malformed; sending the unedited draft", file=sys.stderr)
-        return "", draft
-    return notes, post
+        post = draft
+    return notes, strip_unknown_links(post)
+
+
+def strip_unknown_links(md):
+    """Belt and braces for the page list: unwrap any markdown link to a URL
+    that isn't on it (the blog announcement and other external pages are fine
+    only if they came from Discord or a PR, so keep non-woogles.io links)."""
+    def keep(m):
+        url = m.group(2)
+        if "woogles.io" in url and url.rstrip("/") not in {u.rstrip("/") for u in SITE_PAGES} \
+                and "blog.woogles.io" not in url:
+            print(f"Dropping link not on the page list: {url}", file=sys.stderr)
+            return m.group(1)
+        return m.group(0)
+    return re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", keep, md)
 
 
 def main():
