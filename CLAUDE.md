@@ -152,7 +152,6 @@ has annoyed Jesse before.
 - **`.github/workflows/woogles-snapshot.yml`** (hourly window): publishes
   `data/woogles-snapshot.json` to the `woogles-data` branch for environments that
   can't reach woogles.io.
-
 - **`.github/workflows/woogles-changelog.yml`** (Mondays 13:17 UTC): emails
   the changelog draft for the previous Monday-Sunday week.
 
