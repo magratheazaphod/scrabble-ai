@@ -126,6 +126,7 @@ historical error in this repo came from.
 | `wespa_coverage.py` | render `WESPA-COVERAGE.md`: per WESPA-rated event, which official rounds have a `.gcg` (paired by filename round number + opponent, else score). `--page PATH` fills `scripts/archive_triage.html` into the archive-triage page: per round, on Woogles / ready / blocked (and why) / no file |
 | `live_sim.py` | follow a live-annotated Woogles game (or a broadcast's annotator) and re-run MAGPIE `rgs`/`peg` on every turn; `--collection` keeps the event's games in round order |
 | `sync_woogles_archive.py` | mirror every finished game in Jesse's Woogles collections into the `.gcg` archive (`Tournament Games/`, `Practice Games/James Curley/`, `Woogles League/`). Runs in `woogles-report.yml`. Pre-existing files stay canonical; files it created track later Woogles edits. State and per-collection folder overrides: `.github/woogles-archive.json` |
+| `woogles_changelog.py` | weekly "what's new on Woogles" draft: merged PRs across Woogles' repos (week/month/quarter), Discord reaction, Claude-written post, emailed to `CHANGELOG_RECIPIENTS` |
 | `otb_solver.py` | board/scoring/lexicon engine + OTB placement solver. Shared. |
 | `verify_gcg.py` | independent GCG replay verifier - the hard gate on **every** upload, not just OTB |
 | `scripts/otb/` | OTB-only steps: `prep_photos.py`, `check_transcription.py`, `author_gcg.py`, `regression.py` |
@@ -151,6 +152,9 @@ has annoyed Jesse before.
 - **`.github/workflows/woogles-snapshot.yml`** (hourly window): publishes
   `data/woogles-snapshot.json` to the `woogles-data` branch for environments that
   can't reach woogles.io.
+
+- **`.github/workflows/woogles-changelog.yml`** (Mondays 13:17 UTC): emails
+  the changelog draft for the previous Monday-Sunday week.
 
 State lives in `.github/report-state.json` (on master) and marker files on the
 `woogles-data` branch. A newly created collection is picked up on the next run
