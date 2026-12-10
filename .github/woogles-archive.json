@@ -112,6 +112,10 @@
       "folder": "Tournament Games/2019/NSC '19",
       "title": "NSC 2019"
     },
+    "b449d6f8-2fcd-4266-b427-fc8d0f2022db": {
+      "folder": "Woogles League/Season 28",
+      "title": "Collins League - Season 28"
+    },
     "c0709ecf-1a40-4a10-8706-732ab3d5ba75": {
       "folder": "Tournament Games/2019/NOLA '19",
       "title": "Crescent City Cup 2019"
@@ -173,9 +177,7 @@
       "path": "Tournament Games/2018/Alchemist '18/Alchemist '18 Rd 4 Chollapat.gcg"
     },
     "2Ty98SZWA3qBAMHHtamooS": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/07 Rd 7- Webb, David vs Kamath, Madhav.gcg",
-      "sha1": "14ffec4df84d297f5415d2c5da2e97768649ef62"
+      "origin": "foreign"
     },
     "2YcXFCdFDYzc8tYdukeNRe": {
       "origin": "repo",
@@ -256,9 +258,7 @@
       "path": "Tournament Games/2019/NSC '19/NSC '19 Rd 25 David Whitley.gcg"
     },
     "4BoCdydmbaonqtWMwSajKS": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/19 Rd 19- Po, Brian vs Kamath, Madhav.gcg",
-      "sha1": "aa6c3fcdec1fb938461754281e4124deef9a7669"
+      "origin": "foreign"
     },
     "4CEbb26JnESdQQCSDSaggG": {
       "origin": "repo",
@@ -290,9 +290,7 @@
       "path": "Tournament Games/2018/WSC '18/sf/WSC '18 SF Rd 2.gcg"
     },
     "4zPSEsAbxsTFExq5Rr4o3Y": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/02 Rd 2- Khatri, Waseem vs Andronowski, Piotr.gcg",
-      "sha1": "5ab229040d73dfa5ba0d933e1e2b6122e35ce230"
+      "origin": "foreign"
     },
     "527PKFM5SsWxrLuTjZqiu6": {
       "origin": "repo",
@@ -312,9 +310,7 @@
       "path": "Tournament Games/2017/WESPAC '17/WESPAC '17 Rd 13 Esther Perrins.gcg"
     },
     "5EnsRPnC4upm9LtKHVZztE": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/14 Rd 14- Okosagah, Samson vs Webb, David.gcg",
-      "sha1": "9969bfecaa45962894a4cfdc9cd91535bf8d3b9a"
+      "origin": "foreign"
     },
     "5JNf3UAFex": {
       "origin": "woogles",
@@ -349,9 +345,7 @@
       "sha1": "d089f95d364267a497839b1d47c9012a0eda8ad4"
     },
     "5fVeiyyGGL8mxZBArVrTmE": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/27 Rd 27- Bhandarkar, Akshay vs Kamath, Madhav.gcg",
-      "sha1": "35197f80d602cd5d555ebdcf1255f70111a37ec9"
+      "origin": "foreign"
     },
     "5ptag4EcpF": {
       "origin": "woogles",
@@ -388,9 +382,7 @@
       "path": "Tournament Games/2018/Alchemist '18/Alchemist '18 Rd 18 Adam Logan.gcg"
     },
     "6GohikTrokPJTG7YJFhWrz": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/13 Rd 13- Bhandarkar, Akshay vs Ubeika, Jason.gcg",
-      "sha1": "3d4c63ec9fecf54615ab4ac80cc92697c6a3613c"
+      "origin": "foreign"
     },
     "6JdeQqEHJm3N45CRjMcfam": {
       "origin": "repo",
@@ -535,9 +527,7 @@
       "path": "Practice Games/James Curley/5_nov14_22.gcg"
     },
     "8ziqjnJSC5xrDEMrx37C8v": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/01 Rd 1- Sokol, Josh vs Lamabadusuriya, Harshan.gcg",
-      "sha1": "63714fed1c229779c7ea8043c1209f5067047767"
+      "origin": "foreign"
     },
     "97r7rK2Asq": {
       "origin": "woogles",
@@ -618,6 +608,11 @@
       "origin": "repo",
       "path": "Tournament Games/2019/King's Cup '19/King's Cup '19 Rd 22 Nigel Richards.gcg"
     },
+    "AueGReDQns": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/01 Seed 2 - rrobinsky vs JD.gcg",
+      "sha1": "818fbd132a0e928a61cc2eae10d6232f06d8a593"
+    },
     "AwkvsnHs3LcrLkgKcB49AT": {
       "origin": "repo",
       "path": "Practice Games/James Curley/50_jun11_24.gcg"
@@ -696,9 +691,7 @@
       "path": "Tournament Games/2023/WESPAC '23/WESPAC '23 Rd 26 Anand Bharadwaj.gcg"
     },
     "BycdpeCtDREVHfmHZueuKj": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/24 Rd 24- Tunnicliffe, Matthew vs Koowirat, Thacha.gcg",
-      "sha1": "4df222229d8e3de3d6352f1311141aa3b5c440a9"
+      "origin": "foreign"
     },
     "C2EGudyL7U": {
       "origin": "woogles",
@@ -709,10 +702,13 @@
       "origin": "repo",
       "path": "Tournament Games/2016/Cape Town '16/Cape Town '16 Rd 4 Kathy Cameron.gcg"
     },
-    "C7pDbWrjRoo8sUMbNeive9": {
+    "C7D6fuQbuL": {
       "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/26 Rd 26- Sokol, Josh vs Bhandarkar, Akshay.gcg",
-      "sha1": "69c2d7f1467302c24675fccd3c07f20d6e704276"
+      "path": "Woogles League/Season 28/07 Seed 11 - DorcasA vs JD.gcg",
+      "sha1": "3d6fe598471e26b3d394c56aba418d33667e5415"
+    },
+    "C7pDbWrjRoo8sUMbNeive9": {
+      "origin": "foreign"
     },
     "CFBgAyJhTu7qXPf6bYhW4C": {
       "origin": "repo",
@@ -741,9 +737,7 @@
       "path": "Tournament Games/2019/NOLA '19/NOLA '19 Rd 13 Nathan Benedict.gcg"
     },
     "CiLEmmryCvd4PoYitKB6bf": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/03 Rd 3- Tunnicliffe, Matthew vs Bhandarkar, Akshay.gcg",
-      "sha1": "ac449ad28947255a3df149fb43cba23b56a6ccb9"
+      "origin": "foreign"
     },
     "Cj6nMt68xs": {
       "origin": "woogles",
@@ -803,9 +797,7 @@
       "path": "Tournament Games/2019/NSC '19/NSC '19 Rd 28 Tony Leah.gcg"
     },
     "DjMEUbkNuHe2qQKPaSEuK3": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/25 Rd 25- Kamath, Madhav vs Lamabadusuriya, Harshan.gcg",
-      "sha1": "767687135f838bf246f38da51e3b5a11ba77d315"
+      "origin": "foreign"
     },
     "DjV8TVW8HBkLECPM44Qqx3": {
       "origin": "repo",
@@ -825,9 +817,7 @@
       "path": "Practice Games/James Curley/68_oct7_24.gcg"
     },
     "DyhpSneYpvCu5dJ5WUCSJJ": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/05 Rd 5- Allan, Paul vs Brousson, Theresa.gcg",
-      "sha1": "a4d9db64ae0e6ce18d2ae6122f1d15942bccb0e7"
+      "origin": "foreign"
     },
     "E4VXSqVDtNSNJpwko5rosh": {
       "origin": "repo",
@@ -899,9 +889,7 @@
       "path": "Tournament Games/2023/Austin One-Day Aug '23/Austin One-Day Aug '23 Rd 4 Becky Dyer.gcg"
     },
     "FgTzkuvCYkSusk5HGhuwEa": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/08 Rd 8- Kamath, Madhav vs Crispin, Samuel.gcg",
-      "sha1": "53d3be36490f33fa2d1b6a863af79940af88b558"
+      "origin": "foreign"
     },
     "FiewG7a6e6JszsLca94pfZ": {
       "origin": "repo",
@@ -979,9 +967,7 @@
       "sha1": "4b20bbdc78313cc0a313f9744ede6fdd7dcbc719"
     },
     "GwTVj46tQ9gDxodPtfSF2G": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/30 Rd 29- Koowirat, Thacha vs Bhandarkar, Akshay.gcg",
-      "sha1": "5a7687c635fabbd32419e7a1706beba6cf18c0d7"
+      "origin": "foreign"
     },
     "GyuwMSwZUdzMdvAYdgTTDX": {
       "origin": "repo",
@@ -1034,18 +1020,14 @@
       "path": "Tournament Games/2018/Alchemist '18/Alchemist '18 Rd 30 Marlon Prudencio.gcg"
     },
     "HffuNRjqVYcMWCrofagAMF": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/20 Rd 20- Bhandarkar, Akshay vs Robinsky, Rob.gcg",
-      "sha1": "c22715b66307b74d9058d78233173b6ed687d137"
+      "origin": "foreign"
     },
     "HiA43rZ2PL8fEZiUtGnv4E": {
       "origin": "repo",
       "path": "Tournament Games/2019/NOLA '19/NOLA '19 Rd 5 Evan Berofsky.gcg"
     },
     "HisWSnUEhi5MWWGmG736jT": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/21 Rd 21- Kamath, Madhav vs Okosagah, Samson.gcg",
-      "sha1": "0b34841e5d7fb22b939baba713615e2d159de678"
+      "origin": "foreign"
     },
     "Hjjhbk6Z2nL6RKmqxBUSMW": {
       "origin": "repo",
@@ -1261,14 +1243,17 @@
       "path": "Woogles League/Season 23/02 Seed 3 - eideticeve vs JD.gcg",
       "sha1": "fc3a832d0f4abeb5d381f68c8559050cb8afd292"
     },
+    "NHBRB9CTf4": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/10 Seed 14 - RKS vs JD.gcg",
+      "sha1": "39c7f1b1cb32684b975b94e4d065b5cb69f2b801"
+    },
     "NNhFYUH7FdafQ7wgfSAng7": {
       "origin": "repo",
       "path": "Tournament Games/2019/WESPAC '19/Finals/WESPAC '19 Finals Rd 1 Nigel.gcg"
     },
     "NaE7J3FWXD9Z4fwFsdiFy8": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/17 Rd 17- Kennedy, Rik vs Lamabadusuriya, Harshan.gcg",
-      "sha1": "bb806750f832cc861d90f8e98a303b61bbd25860"
+      "origin": "foreign"
     },
     "NfUNpezpwYB8678jEe6yEm": {
       "origin": "repo",
@@ -1360,9 +1345,7 @@
       "path": "Tournament Games/2023/Austin '23/Austin '23 Rd 6 Ben Weaver.gcg"
     },
     "Qpe9LsqaXZDmuib4zBpcPD": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/12 Rd 12- Po, Brian vs Shivalingaiah, Ishika.gcg",
-      "sha1": "eddac4fee9edbf56fa98dc84622660314c7ed24e"
+      "origin": "foreign"
     },
     "QxP3VmJ6KkmdSjexgQ7i74": {
       "origin": "repo",
@@ -1401,14 +1384,10 @@
       "path": "Practice Games/James Curley/79_jun2_25.gcg"
     },
     "RqB6EbyYzddsz5stc9Gy8X": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/32 Rd 31- Kamath, Madhav vs Koowirat, Thacha.gcg",
-      "sha1": "a5afccaf2cc97a3f4c989cb808b4fd1c55e19979"
+      "origin": "foreign"
     },
     "RqXhRA78m6h6G4WfhYKJXr": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/16 Rd 16- Sokol, Josh vs Crispin, Samuel.gcg",
-      "sha1": "ee53666ab10e19f3292cabfae35d506ab68c859b"
+      "origin": "foreign"
     },
     "Rsvk9xnHa8L6qzjQJDzwfN": {
       "origin": "repo",
@@ -1492,14 +1471,10 @@
       "path": "Tournament Games/2016/Cape Town '16/Cape Town '16 Rd 24 Raymond Gbaraba.gcg"
     },
     "TBMdu9X8zh7iYpufySSWmw": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/10 Rd 10- Crispin, Samuel vs Robinsky, Rob.gcg",
-      "sha1": "56db38f2fb6faeb2fd7458a08f673d7f916eed0f"
+      "origin": "foreign"
     },
     "TJw39WCQFR4jyHnGdozyeN": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/04 Rd 4- Po, Brian vs Koowirat, Thacha.gcg",
-      "sha1": "465269f5ce23484b1fcedd775883c6e3a8c2e6e5"
+      "origin": "foreign"
     },
     "TM9dNcaLXSqNVMWm2STrqD": {
       "origin": "repo",
@@ -1560,9 +1535,7 @@
       "path": "Tournament Games/2016/Causeway '16/Causeway '16 Rd 17 Nigel Richards ANNO.gcg"
     },
     "UGc3H2c7r48TtF2R5LwUdx": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/18 Rd 18- Koowirat, Thacha vs Lipe, Chris.gcg",
-      "sha1": "8b4ba234b6e4d9b73a9e2a9dc0f85df2bb30e0bb"
+      "origin": "foreign"
     },
     "UHhgXq7bRcbxm4Sz4oN7tp": {
       "origin": "repo",
@@ -1633,6 +1606,11 @@
       "origin": "repo",
       "path": "Tournament Games/2019/NOLA '19/NOLA '19 Rd 8 Puneet.gcg"
     },
+    "V94y3UwGsA": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/09 Seed 13 - tocha vs JD.gcg",
+      "sha1": "4ce4d9c2b222a545704e6c7612882f5d2f497be4"
+    },
     "VFo5WKtAUU": {
       "origin": "woogles",
       "path": "Woogles League/Season 21/10 Seed 11 - ZenHuman vs JD.gcg",
@@ -1664,9 +1642,7 @@
       "path": "Tournament Games/2019/WESPAC '19/WESPAC '19 Rd 1 Victor Tung.gcg"
     },
     "VgiBcdGQ9jZBAsGg4WC2i2": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/09 Rd 9- Bhandarkar, Akshay vs Lipe, Chris.gcg",
-      "sha1": "61f3f34dccf3cda52da0df77dfc13c6c6bd62f86"
+      "origin": "foreign"
     },
     "Vkxuv2xwog5fA2aF7V3QCa": {
       "origin": "repo",
@@ -1694,9 +1670,7 @@
       "path": "Tournament Games/2016/Causeway '16/Causeway '16 Rd 30 Deldar ANNO.gcg"
     },
     "VthfDfTJZXnrJsjCTnaJYU": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/28 Rd 27- Bhandarkar, Akshay vs Kamath, Madhav.gcg",
-      "sha1": "912dcde8ee5df3e9b12655774ed71d114f0143c4"
+      "origin": "foreign"
     },
     "VyxojDHvaWgbBpxdbJj3es": {
       "origin": "repo",
@@ -1721,6 +1695,16 @@
     "WMkNSCDz5qNzgzXjAZgKPv": {
       "origin": "repo",
       "path": "Tournament Games/2016/Causeway '16/Causeway '16 Rd 14 Mark Nyman ANNO.gcg"
+    },
+    "WNe9ucgRAs": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/08 Seed 12 - Tactix47 vs JD.gcg",
+      "sha1": "e688f3b2bc462047060388d5dbf92130f8b28588"
+    },
+    "WSbPAbK8q2": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/06 Seed 10 - drearth vs JD.gcg",
+      "sha1": "a77599119a228a70727563dddc65cd4a3d1eb43d"
     },
     "WUtf6cpEPSpwUEhJgHbq6x": {
       "origin": "repo",
@@ -1836,9 +1820,12 @@
       "sha1": "b5b63f2fd46a11a946f4f1fd9432a71dbc07a7ec"
     },
     "XzSdUyjhV24w5CztiE9w8W": {
+      "origin": "foreign"
+    },
+    "YCFZUJWm8J": {
       "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/22 Rd 22- Koowirat, Thacha vs Keller, Jason.gcg",
-      "sha1": "7ab41c8cff57aa0513313add5ae50f948b49eb03"
+      "path": "Woogles League/Season 28/02 Seed 3 - MattL vs JD.gcg",
+      "sha1": "fb62a99bbadaead5cf30dcdbb2c7554d0241ece0"
     },
     "YEHxg8PN5ekE3qLSRZCZnD": {
       "origin": "repo",
@@ -1960,9 +1947,7 @@
       "sha1": "478bad396301e6c5b2c4ecf070c29cb2fa5fe176"
     },
     "a7vgYooc2pHPnxXspkKMyg": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/06 Rd 6- Okosagah, Samson vs Anderson, Will.gcg",
-      "sha1": "edc3223325dfdb66b9caa703054d19ca51019350"
+      "origin": "foreign"
     },
     "a8NFAXXqCrSAw92tgrN63Y": {
       "origin": "repo",
@@ -2179,6 +2164,11 @@
       "origin": "repo",
       "path": "Practice Games/James Curley/56_jul1_24.gcg"
     },
+    "crCFfF99kC": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/03 Seed 4 - StJtB7650 vs JD.gcg",
+      "sha1": "b0723a50ef305a7b1cb085a3e91305bedd1ee79e"
+    },
     "cths8xgtP5": {
       "origin": "woogles",
       "path": "Woogles League/Season 18/11 Seed 12 - NickTheMe1on vs JD.gcg",
@@ -2246,9 +2236,7 @@
       "path": "Tournament Games/2018/Alchemist '18/Alchemist '18 Rd 39 Jakkrit.gcg"
     },
     "doQR9yHFbuztaMHAVCbvFs": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/15 Rd 15- Allan, Paul vs Kamath, Madhav.gcg",
-      "sha1": "de27dd4ad674b0e0a76aad809d70e34873a4bb9b"
+      "origin": "foreign"
     },
     "dpCedpUnpDuMbq22Yi52KA": {
       "origin": "repo",
@@ -2355,9 +2343,7 @@
       "sha1": "cdc8294a81edb1cc009c7cf13a672d5e71bd471b"
     },
     "fC2QcL2Fi7LQVVs22GVMyK": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/23 Rd 23- Anderson, Will vs Kamath, Madhav.gcg",
-      "sha1": "5dea62987dfac41eaee605607cd548265269fd26"
+      "origin": "foreign"
     },
     "fJLadE6cfHXFjW4DxdMnRv": {
       "origin": "repo",
@@ -2503,9 +2489,7 @@
       "sha1": "86700f3ed5b18d987448d8e6307fb4939e779111"
     },
     "hRGfqcATJRUHjhUDxiVzAT": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/31 Rd 30- Koowirat, Thacha vs Kamath, Madhav.gcg",
-      "sha1": "baa4c49500f79d3fc8293965261116ff7c2f9975"
+      "origin": "foreign"
     },
     "hWB6wqqBkUr9V3nqjk2hgH": {
       "origin": "woogles",
@@ -2626,9 +2610,7 @@
       "sha1": "4eb3304ff2f74f39a41748da0d62bda34aac7694"
     },
     "jW2aDSXEfr3ejpYrgxwRKo": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/11 Rd 11- Keller, Jason vs O'Connor, Matthew.gcg",
-      "sha1": "6d5cc3239870e7f2a13e569b0b9a2769e406d3dc"
+      "origin": "foreign"
     },
     "jYWmTk9ZwFGKaMZBV7ZxVK": {
       "origin": "repo",
@@ -2707,9 +2689,7 @@
       "path": "Tournament Games/2019/NSC '19/NSC '19 Rd 19 Matthew O'Connor.gcg"
     },
     "k3KSgEgQAw2isvqLQBKYJf": {
-      "origin": "woogles",
-      "path": "Tournament Games/2026/Summit Cup 2026/29 Rd 28- Tunnicliffe, Matthew vs Bhandarkar, Akshay.gcg",
-      "sha1": "c8f8c57b2dd91ae5b0c1e330ccc31fc51f5c76fa"
+      "origin": "foreign"
     },
     "kHnrybXHFK": {
       "origin": "woogles",
@@ -2935,6 +2915,11 @@
       "path": "Woogles League/Season 23/12 Seed 13 - Catie vs JD.gcg",
       "sha1": "fc8eb6b25a7d9a4a5beb0bf46c434bb35b47aef3"
     },
+    "rMGqu3RE27": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/04 Seed 8 - Charlie_T vs JD.gcg",
+      "sha1": "f10b509aa264d8bbea3604e157e3e491f47a1c16"
+    },
     "rrPKnaSiCG": {
       "origin": "woogles",
       "path": "Woogles League/Season 21/13 Seed 14 - SallyD vs JD.gcg",
@@ -3024,6 +3009,11 @@
       "origin": "woogles",
       "path": "Woogles League/Season 23/01 Seed 2 - auricle vs JD.gcg",
       "sha1": "5913f18fb862211bef22dfc8e99efd74dd6bcf3f"
+    },
+    "ypKZg2EbZa": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 28/05 Seed 9 - tbob vs JD.gcg",
+      "sha1": "0548a6460e9bcf2d50d78244a7bc24facd0cca07"
     },
     "zVhQr3a8Tr": {
       "origin": "woogles",
