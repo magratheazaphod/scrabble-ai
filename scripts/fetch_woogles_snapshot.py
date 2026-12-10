@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 import woogles_http
+from tournament_report import is_jesse
 
 API_KEY = os.environ["WOOGLES_API_KEY"]
 DEFAULT_USER_UUID = "7WyqZfyQuB6SwNa2XjuZUG"  # magrathean (Jesse's own account)
@@ -307,6 +308,9 @@ def scan_collection(col, rate_limited, now, failed_state, cache, analyzed_state)
     state, failed_info = {}, {}
     for g in games:
         gid = g["game_id"]
+        if analyzed_state.get(gid, {}).get("foreign"):
+            state[gid] = "skip"  # Jesse didn't play it (see is_foreign): no reads, no quota
+            continue
         if gid in cache and not revalidation_due(gid, analyzed_state.get(gid), now):
             state[gid] = "done"  # cached and not due for its weekly check: no read
             failed_state.pop(gid, None)
@@ -361,6 +365,20 @@ def scan_collection(col, rate_limited, now, failed_state, cache, analyzed_state)
             state[gid] = "wait"
     return {"uuid": col["uuid"], "title": col["title"], "games": games,
             "state": state, "failed_info": failed_info}
+
+
+def is_foreign(gid):
+    """True when Jesse is neither player: a game in an event collection kept for
+    /live-commentary. Its analysis is someone else's to request, and it is no
+    part of his report or archive. One read, made once per never-analyzed game."""
+    try:
+        players = post("game_service.GameMetadataService/GetGameHistory",
+                       {"game_id": gid})["history"]["players"]
+    except requests.exceptions.HTTPError as e:
+        if e.response is not None and e.response.status_code == 400:
+            return False  # phantom game_id: issue() classifies it on the 400
+        raise
+    return not any(is_jesse(p) for p in players)
 
 
 def needs_quota(entry):
@@ -472,6 +490,12 @@ def main():
             ordered = [gid for gid, s in entry["state"].items() if s == "requeue"]
             ordered += [gid for gid, s in entry["state"].items() if s == "request"]
             for gid in ordered:
+                if not one_off and entry["state"][gid] == "request" and is_foreign(gid):
+                    print(f"  {entry['title']}: skipping {gmap[gid]['chapter_title']} — "
+                          "Jesse is not a player", file=sys.stderr)
+                    entry["state"][gid] = "skip"
+                    analyzed_state.setdefault(gid, {})["foreign"] = True
+                    continue
                 if not issue(gid, entry["state"][gid] == "requeue", entry, gmap[gid]):
                     break
             if rate_limited:

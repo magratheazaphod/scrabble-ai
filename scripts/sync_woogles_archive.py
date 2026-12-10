@@ -14,6 +14,8 @@ Which copy is canonical depends on where a game started, recorded per game in
   the original is the record.
 - **origin "woogles"** - the sync created the file. Woogles is canonical, so a
   later edit there (annotations, a corrected rack) is written back over it.
+- **origin "foreign"** - Jesse is not a player (an event collection kept for
+  /live-commentary). Never written, never fetched again.
 
 A game is recognised as already archived by its move sequence, not its file
 name or nicknames, with a looser opening-moves key as a fallback for files
@@ -49,6 +51,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fetch_woogles_snapshot as fw  # noqa: E402  — API transport (key, retries)
 import verify_gcg as vg  # noqa: E402  — the shared GCG event parser
+from tournament_report import is_jesse  # noqa: E402
 
 MANIFEST = ".github/woogles-archive.json"
 DATES = ".github/event-dates.json"
@@ -57,6 +60,15 @@ CURLEY_TITLE = "James Curley practice games"
 LEAGUE = re.compile(r"League - Season (\d+)")
 CURLEY_CHAPTER = re.compile(r"Game #(\d+) - (\d{4}-\d{2}-\d{2})")
 MAX_WORKERS = 8  # CLAUDE.md: keep Woogles fan-out at 10 or fewer
+
+
+def jesse_plays(text):
+    """Whether Jesse is one of the GCG's players (`#player1 <nick> <real name>`).
+    Event collections kept for /live-commentary hold other people's games."""
+    players = [line.split(None, 2)[1:] for line in text.splitlines()
+               if re.match(r"#player[12]\s", line)]
+    return any(is_jesse({"nickname": p[0], "real_name": p[1] if len(p) > 1 else ""})
+               for p in players if p)
 
 
 def moves(text):
@@ -220,13 +232,18 @@ def sync(dry_run=False):
         # already-archived games live before any new file is placed.
         for c in todo:
             gid, text = c["game_id"], gcgs[c["game_id"]]
-            if gid in games_m or not text:
+            if not text:
+                continue
+            if not jesse_plays(text):
+                games_m[gid] = {"origin": "foreign"}  # settled: never fetched again
+                continue
+            if gid in games_m:
                 continue
             path = next((repo[k] for k in signatures(text) if k and k in repo), None)
             if path:
                 games_m[gid] = {"path": path, "origin": "repo"}
         homes = Counter(os.path.dirname(games_m[c["game_id"]]["path"])
-                        for c in chapters if c["game_id"] in games_m)
+                        for c in chapters if "path" in games_m.get(c["game_id"], {}))
         folder = entry.get("folder") or (homes.most_common(1)[0][0] if homes else default_folder(col))
         entry["folder"] = folder
         by_score = folder_scores(folder)
@@ -236,7 +253,7 @@ def sync(dry_run=False):
             if not text:
                 continue  # unfinished, or a transient failure: next run
             rec = games_m.get(gid)
-            if rec and rec["origin"] == "repo":
+            if rec and rec["origin"] in ("repo", "foreign"):
                 continue
             digest = hashlib.sha1(text.encode()).hexdigest()
             if rec and rec.get("sha1") == digest:

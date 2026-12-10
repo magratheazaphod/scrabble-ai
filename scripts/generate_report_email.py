@@ -123,7 +123,10 @@ def compute_collection(col, subject=None):
 
     Returns (stats, agg, notes, digest, digest_hash).
     """
-    stats = [tr.compute_game(r, subject=subject) for r in col["games"]]
+    is_subject = tr.make_is_subject(subject)
+    games = [r for r in col["games"]
+             if any(is_subject(p) for p in r["history"]["history"]["players"])]
+    stats = [tr.compute_game(r, subject=subject) for r in games]
     stats.sort(key=lambda g: g["round"])
     tr.check_phony_words(stats)
     agg = tr.aggregate(stats)
@@ -358,6 +361,13 @@ def main():
     client = None
     report_sections = []
     updated_state = dict(state)
+
+    # A collection can hold games the subject never played (a /live-commentary
+    # event collection); those are not the subject's to report on.
+    for c in collections:
+        if not tr.collection_has_subject(c, subject_identity):
+            print(f"Skipping '{c['title']}': the subject plays in none of its games.", file=sys.stderr)
+    collections = [c for c in collections if tr.collection_has_subject(c, subject_identity)]
 
     for col in collections:
         prior = state.get(col["uuid"]) if not one_off else None
