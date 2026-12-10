@@ -203,6 +203,12 @@ def make_is_subject(subject):
     return lambda p: _normalize_nick(p.get("nickname")) == target
 
 
+def collection_has_subject(col, subject=None):
+    """Whether the subject played in at least one of the snapshot collection's games."""
+    is_subject = make_is_subject(subject)
+    return any(is_subject(p) for r in col["games"] for p in r["history"]["history"]["players"])
+
+
 def summary_for_index(analysis, player_index):
     """Select a `player_summaries` entry by turn `player_index`, not by name.
     `player_summaries` only carries `player_name` (a nickname that varies —

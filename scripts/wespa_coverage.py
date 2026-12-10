@@ -321,7 +321,7 @@ def render(rows):
 
 def triage(rows):
     """Everything the archive-triage page shows, as plain data."""
-    on_woogles = {g["path"] for g in _load(SYNC_MANIFEST).get("games", {}).values()}
+    on_woogles = {g["path"] for g in _load(SYNC_MANIFEST).get("games", {}).values() if "path" in g}
     woogles = woogles_collections(rows)
     events = []
     for t, n, c, fs, detail in reversed(rows):
