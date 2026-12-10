@@ -726,6 +726,69 @@
   "title": "Collins League - Season 26",
   "username": "magrathean"
  },
+ "b449d6f8-2fcd-4266-b427-fc8d0f2022db": {
+  "division_id": "c0185a58-eb2f-437f-9fc1-69a0d0ae8d22",
+  "division_number": 6,
+  "league_name": "Collins",
+  "league_slug": "csw",
+  "rating_key": "CSW19.classic.corres",
+  "season_id": "54be984f-f653-4fb6-824f-bb103ae0f788",
+  "season_number": 28,
+  "seeds": {
+   "AueGReDQns": {
+    "opponent": "rrobinsky",
+    "rating": 1810.3279190835528,
+    "seed": 2
+   },
+   "C7D6fuQbuL": {
+    "opponent": "DorcasA",
+    "rating": 1507.0347879322733,
+    "seed": 11
+   },
+   "NHBRB9CTf4": {
+    "opponent": "RKS",
+    "rating": 1411.6081671675743,
+    "seed": 14
+   },
+   "V94y3UwGsA": {
+    "opponent": "tocha",
+    "rating": 1484.7663552132535,
+    "seed": 13
+   },
+   "WNe9ucgRAs": {
+    "opponent": "Tactix47",
+    "rating": 1497.3459302693134,
+    "seed": 12
+   },
+   "WSbPAbK8q2": {
+    "opponent": "drearth",
+    "rating": 1507.373120556357,
+    "seed": 10
+   },
+   "YCFZUJWm8J": {
+    "opponent": "MattL",
+    "rating": 1652.8256135266838,
+    "seed": 3
+   },
+   "crCFfF99kC": {
+    "opponent": "StJtB7650",
+    "rating": 1631.703484619462,
+    "seed": 4
+   },
+   "rMGqu3RE27": {
+    "opponent": "Charlie_T",
+    "rating": 1534.4481596236028,
+    "seed": 8
+   },
+   "ypKZg2EbZa": {
+    "opponent": "tbob",
+    "rating": 1514.1500370277947,
+    "seed": 9
+   }
+  },
+  "title": "Collins League - Season 28",
+  "username": "magrathean"
+ },
  "c29206c8-3491-4297-87d4-a3fab33e7d10": {
   "division_id": "32c90411-1c9b-4b2c-a7fb-470b0440ccf3",
   "division_number": 9,
