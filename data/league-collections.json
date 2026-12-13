@@ -737,7 +737,7 @@
   "seeds": {
    "AueGReDQns": {
     "opponent": "rrobinsky",
-    "rating": 1797.6738333662722,
+    "rating": 1800.7064239584424,
     "seed": 2
    },
    "C7D6fuQbuL": {
@@ -745,10 +745,20 @@
     "rating": 1507.0347879322733,
     "seed": 10
    },
+   "Fz6FzWYhsN": {
+    "opponent": "AshMightWin",
+    "rating": 1391.6193971917417,
+    "seed": 15
+   },
    "NHBRB9CTf4": {
     "opponent": "RKS",
     "rating": 1419.301600259579,
     "seed": 14
+   },
+   "PUGdd2fhwi": {
+    "opponent": "Gandru",
+    "rating": 1563.9962040330101,
+    "seed": 7
    },
    "V94y3UwGsA": {
     "opponent": "tocha",
@@ -779,6 +789,11 @@
     "opponent": "Charlie_T",
     "rating": 1534.4481596236028,
     "seed": 8
+   },
+   "xJ2yXpx4qU": {
+    "opponent": "vhyacinth",
+    "rating": 1586.077287589344,
+    "seed": 6
    },
    "ypKZg2EbZa": {
     "opponent": "tbob",
