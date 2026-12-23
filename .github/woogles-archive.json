@@ -132,6 +132,10 @@
       "folder": "Tournament Games/2023/Austin One-Day Aug '23",
       "title": "Austin One-Day Aug '23"
     },
+    "e51ce8cb-b576-4290-9bd3-725e25468099": {
+      "folder": "Woogles League/Season 29",
+      "title": "Collins League - Season 29"
+    },
     "e87cdf09-ffc4-477b-ae68-95cc8856e101": {
       "folder": "Tournament Games/2016/Causeway '16",
       "title": "Causeway 2016"
@@ -3009,6 +3013,11 @@
       "origin": "woogles",
       "path": "Woogles League/Season 23/13 Seed 14 - Douglas2388 vs JD.gcg",
       "sha1": "d79b6a94d3638915dbc395eefa586d2d9a1811f3"
+    },
+    "xsYzFQswqu": {
+      "origin": "woogles",
+      "path": "Woogles League/Season 29/01 Seed 7 - Vioconundrum vs JD.gcg",
+      "sha1": "8901680102a5aead28e04bc0c3ef47dee1f1b829"
     },
     "yNagucLWNY": {
       "origin": "woogles",
