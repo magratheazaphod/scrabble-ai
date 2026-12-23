@@ -891,5 +891,33 @@
   },
   "title": "Collins League - Season 24",
   "username": "magrathean"
+ },
+ "e51ce8cb-b576-4290-9bd3-725e25468099": {
+  "division_id": "0492e1c5-dfbd-4a5a-8b52-c653b1771a53",
+  "division_number": 5,
+  "league_name": "Collins",
+  "league_slug": "csw",
+  "rating_key": "CSW19.classic.corres",
+  "season_id": "20e06bf6-8827-4199-9546-1a1ec33802d1",
+  "season_number": 29,
+  "seeds": {
+   "FsfJR5FtoH": {
+    "opponent": "rrobinsky",
+    "rating": 1790.918258031813,
+    "seed": 2
+   },
+   "k7jQGyqgGQ": {
+    "opponent": "Fatsothewombat",
+    "rating": 1536.402927023797,
+    "seed": 13
+   },
+   "xsYzFQswqu": {
+    "opponent": "Vioconundrum",
+    "rating": 1602.0575568445736,
+    "seed": 7
+   }
+  },
+  "title": "Collins League - Season 29",
+  "username": "magrathean"
  }
 }
