@@ -903,23 +903,68 @@
   "seeds": {
    "FsfJR5FtoH": {
     "opponent": "rrobinsky",
-    "rating": 1793.4594981323999,
+    "rating": 1796.7686478239166,
     "seed": 2
+   },
+   "KmSCVj8oTe": {
+    "opponent": "Cobrain",
+    "rating": 1518.5644609034168,
+    "seed": 14
+   },
+   "RKXq9yCzfF": {
+    "opponent": "Lipey",
+    "rating": 1739.4562918167405,
+    "seed": 3
    },
    "RWuZFuMyvW": {
     "opponent": "mrbel",
-    "rating": 1528.1000611081063,
-    "seed": 14
+    "rating": 1537.70338486392,
+    "seed": 12
+   },
+   "ZNkn2BCTEi": {
+    "opponent": "Qba",
+    "rating": 1626.1072823402885,
+    "seed": 6
+   },
+   "bXB8MbJseN": {
+    "opponent": "StJtB7650",
+    "rating": 1659.0197259820168,
+    "seed": 4
+   },
+   "dvDnwfMENp": {
+    "opponent": "Mop3476",
+    "rating": 1606.245546626911,
+    "seed": 8
+   },
+   "gDao7DWV2i": {
+    "opponent": "wajin",
+    "rating": 1628.0486821625195,
+    "seed": 5
    },
    "k7jQGyqgGQ": {
     "opponent": "Fatsothewombat",
     "rating": 1544.3279430295875,
-    "seed": 12
+    "seed": 11
+   },
+   "qboJAYAfZa": {
+    "opponent": "Scrabbler33",
+    "rating": 1550.6078896538106,
+    "seed": 10
+   },
+   "vnoxVn4rUk": {
+    "opponent": "Gandru",
+    "rating": 1618.2019858653111,
+    "seed": 7
+   },
+   "weNMX269Ye": {
+    "opponent": "PaulR",
+    "rating": 1528.643621288619,
+    "seed": 13
    },
    "xsYzFQswqu": {
     "opponent": "Vioconundrum",
     "rating": 1581.5645615347446,
-    "seed": 8
+    "seed": 9
    }
   },
   "title": "Collins League - Season 29",
