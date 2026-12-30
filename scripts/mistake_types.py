@@ -134,6 +134,29 @@ class Playability:
 _POS = re.compile(r"^(?:(\d{1,2})([A-O])|([A-O])(\d{1,2}))$")
 
 
+_MOVE_KEYS = ("played_move", "optimal_move", "move_description")
+_THROUGH = re.compile(r"\(([^()]*)\)")
+
+
+def normalize_moves(obj):
+    """A copy of an analysis with played-through tiles always written as dots.
+
+    Most analyses write "B4 PURDA.ED", but some workers send "B4 PURDA(H)ED".
+    Everything that reads a move expects dots, so convert on the way in.
+    "(Pass)" and "(exch ABC)" have no position and are left alone.
+    """
+    if isinstance(obj, list):
+        return [normalize_moves(x) for x in obj]
+    if not isinstance(obj, dict):
+        return obj
+    out = {}
+    for k, v in obj.items():
+        if k in _MOVE_KEYS and isinstance(v, str) and "(" in v and parse_move(v):
+            v = _THROUGH.sub(lambda m: "." * len(m.group(1)), v)
+        out[k] = normalize_moves(v)
+    return out
+
+
 def parse_move(desc):
     """'8D PONGALS' / 'O10 K.RANA' -> (row, col, dr, dc, tiles), or None for an
     exchange or pass. Row/col are 0-based; letter-first means vertical."""
@@ -346,7 +369,7 @@ def main():
         for r in col.get("games") or []:
             try:
                 history = r["history"]["history"]
-                turns = r["analysis"]["result"]["turns"]
+                turns = normalize_moves(r["analysis"]["result"]["turns"])
                 idx = next(i for i, p in enumerate(history["players"]) if is_subject(p))
             except (StopIteration, KeyError, TypeError):
                 continue
