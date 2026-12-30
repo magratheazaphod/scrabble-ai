@@ -88,6 +88,7 @@ PROFILE_UUID_LEN = 22  # Woogles account ids are 22-char opaque keys
 # Where the sync records what it built, so the report side can find the league
 # context (division, standings, seeds) for a collection it only knows by uuid.
 LEAGUE_STATE_PATH = "data/league-collections.json"
+BINGO_CACHE_PATH = "data/league-bingo-cache.json"
 
 DEFAULT_USERNAME = "magrathean"
 DEFAULT_USER_UUID = "7WyqZfyQuB6SwNa2XjuZUG"
@@ -447,44 +448,111 @@ def _norm_name(s):
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 
-def bingo_find_counts(user_id, username, season_id, cache=None):
+class BingoCache:
+    """Bingo finds and misses already counted, kept across runs.
+
+    Counting a season means reading every analyzed game in it: ~1,700 reads and
+    25 minutes each, which over 12 seasons made the daily email take five hours
+    and send Woogles 20,000 requests a run. A completed analysis never changes,
+    so each game is read once.
+
+    `players` holds a season total per player with the `games_analyzed` the
+    standings showed when it was counted; while that number hasn't moved, not
+    even the player's game list is re-read. `games` holds each game's counts by
+    normalized player name, so one new game costs one read.
+    """
+
+    def __init__(self, path=None):
+        self.path = path
+        self._lock = threading.Lock()
+        self.players, self.games = {}, {}
+        if path and os.path.exists(path):
+            try:
+                with open(path) as f:
+                    data = json.load(f)
+                self.players, self.games = data["players"], data["games"]
+            except (OSError, ValueError, KeyError, TypeError) as e:
+                print(f"Ignoring unreadable {path}: {e}", file=sys.stderr)
+
+    def player(self, season_id, user_id, games_analyzed):
+        with self._lock:
+            hit = self.players.get(f"{season_id}:{user_id}")
+        return tuple(hit[1:]) if hit and hit[0] == games_analyzed else None
+
+    def set_player(self, season_id, user_id, games_analyzed, found, missed):
+        with self._lock:
+            self.players[f"{season_id}:{user_id}"] = [games_analyzed, found, missed]
+            self._save()
+
+    def game(self, game_id):
+        with self._lock:
+            return self.games.get(game_id)
+
+    def set_game(self, game_id, counts):
+        with self._lock:
+            self.games[game_id] = counts
+
+    def _save(self):
+        if not self.path:
+            return
+        os.makedirs(os.path.dirname(self.path) or ".", exist_ok=True)
+        tmp = f"{self.path}.tmp"
+        with open(tmp, "w") as f:
+            json.dump({"players": self.players, "games": self.games}, f, sort_keys=True)
+        os.replace(tmp, self.path)  # a run killed mid-write must not lose the rest
+
+
+def _game_bingo_counts(game_id):
+    """{normalized player name: [found, missed]}, or None if not analyzed."""
+    try:
+        res = post("analysis_service.AnalysisService/GetAnalysisResult",
+                   {"game_id": game_id}).get("result") or {}
+    except requests.exceptions.HTTPError as e:
+        # A 4xx says this game has no analysis. Anything else is an outage, and
+        # counting it as "no analysis" would store a wrong total for good.
+        if e.response is not None and 400 <= e.response.status_code < 500 \
+                and e.response.status_code != 429:
+            return None
+        raise
+    if not res.get("turns"):
+        return None
+    counts = {}
+    for t in res["turns"]:
+        c = counts.setdefault(_norm_name(t.get("player_name")), [0, 0])
+        c[0] += bool(t.get("played_is_bingo"))
+        c[1] += bool(t.get("missed_bingo"))
+    return counts
+
+
+def bingo_find_counts(user_id, username, season_id, games_analyzed, cache):
     """(found, missed) bingos for one player across their finished season games.
 
     Counted exactly as the report's own Bingo Find Rate is: one `played_is_bingo`
     turn is a find, one `missed_bingo` turn is a miss, and the rate is
     found/(found+missed). Unlike `compute_game` this does not re-run
     `validate_bingo` against the history rack — that guard needs a second fetch
-    per game (GetGameHistory) purely to catch a rare analysis rack bug, which
-    would double the ~150 reads this leaderboard already costs. It is applied
-    identically (i.e. not at all) to every player including the subject, so the
-    ranking stays internally consistent; on Season 18 the two methods agreed
-    exactly, for the subject and for his opponents.
-
-    `cache` is a shared {game_id: analysis} dict — top-10 players play each other,
-    and a game analyzed once serves both of its players.
+    per game (GetGameHistory) purely to catch a rare analysis rack bug. It is
+    applied identically (i.e. not at all) to every player including the subject,
+    so the ranking stays internally consistent; on Season 18 the two methods
+    agreed exactly, for the subject and for his opponents.
     """
-    if cache is None:
-        cache = {}
-    games = [g for g in player_season_games(user_id, season_id)
-             if g.get("result") in FINISHED_RESULTS]
+    known = cache.player(season_id, user_id, games_analyzed)
+    if known:
+        return known
     want = _norm_name(username)
     found = missed = 0
-    for g in games:
-        gid = g["game_id"]
-        if gid not in cache:
-            try:
-                cache[gid] = post("analysis_service.AnalysisService/GetAnalysisResult",
-                                  {"game_id": gid})
-            except requests.exceptions.HTTPError:
-                cache[gid] = None  # never analyzed; excluded from both halves
-        res = (cache[gid] or {}).get("result") or {}
-        for t in res.get("turns") or []:
-            if _norm_name(t.get("player_name")) != want:
-                continue
-            if t.get("played_is_bingo"):
-                found += 1
-            if t.get("missed_bingo"):
-                missed += 1
+    for g in player_season_games(user_id, season_id):
+        if g.get("result") not in FINISHED_RESULTS:
+            continue
+        counts = cache.game(g["game_id"])
+        if counts is None:
+            counts = _game_bingo_counts(g["game_id"])
+            if counts is None:
+                continue  # not analyzed; excluded from both halves
+            cache.set_game(g["game_id"], counts)
+        f, m = counts.get(want, (0, 0))
+        found, missed = found + f, missed + m
+    cache.set_player(season_id, user_id, games_analyzed, found, missed)
     return found, missed
 
 
@@ -566,44 +634,23 @@ def attach_bingo_rates(rows, season_id, max_workers=6):
 
     Called once per render over every *qualified* row, because the bingo-find
     leaderboard ranks on this figure and so needs it for everyone eligible, not
-    just for whoever ends up displayed. The per-game analyses are cached across
-    players, so the cost is one read per analyzed game in the season plus one
-    game list per player, not players x games.
+    just for whoever ends up displayed. See BingoCache for what is re-read.
     """
-    cache = {}
-    lock = threading.Lock()
+    cache = BingoCache(BINGO_CACHE_PATH)
 
     def one(r):
-        # A per-call cache view keeps the shared dict's writes under the lock while
-        # leaving the HTTP calls themselves fully concurrent.
-        found, missed = bingo_find_counts(r["user_id"], r["username"], season_id,
-                                          cache=_LockedCache(cache, lock))
-        r["found"], r["missed"] = found, missed
-        r["find_rate"] = _find_rate(found, missed)
+        try:
+            r["found"], r["missed"] = bingo_find_counts(
+                r["user_id"], r["username"], season_id, r["games"], cache)
+        except requests.exceptions.RequestException as e:
+            # Shown as N/A and left uncached, so the next run counts them again.
+            print(f"Bingo counts unavailable for {r['username']}: {e}", file=sys.stderr)
+            r["found"] = r["missed"] = 0
+        r["find_rate"] = _find_rate(r["found"], r["missed"])
 
     with ThreadPoolExecutor(max_workers=max_workers) as ex:
         list(ex.map(one, [r for r in rows if r.get("user_id")]))
     return rows
-
-
-class _LockedCache(dict):
-    """dict view over a shared game_id -> analysis cache, safe across threads."""
-
-    def __init__(self, shared, lock):
-        super().__init__()
-        self._shared, self._lock = shared, lock
-
-    def __contains__(self, k):
-        with self._lock:
-            return k in self._shared
-
-    def __getitem__(self, k):
-        with self._lock:
-            return self._shared[k]
-
-    def __setitem__(self, k, v):
-        with self._lock:
-            self._shared[k] = v
 
 
 def leaderboard_sections(divisions, season, league, username):
