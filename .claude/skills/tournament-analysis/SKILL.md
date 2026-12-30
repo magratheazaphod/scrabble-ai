@@ -180,10 +180,11 @@ snapshot); it refuses to write if any real name survives.
 ## Running without woogles.io egress
 
 Some cloud agent environments can't reach `woogles.io`. `woogles-snapshot.yml`
-publishes a snapshot to:
+publishes a snapshot to the `woogles-data` branch, one file per game. Rebuild it as
+`data/woogles-snapshot.json` (this overwrites the local copy) with:
 
-```
-https://raw.githubusercontent.com/magratheazaphod/scrabble-ai/woogles-data/data/woogles-snapshot.json
+```bash
+python3 scripts/data_branch.py pull
 ```
 
 Shape: `{"collections": [{"uuid", "title", "games": [{"meta", "analysis",
@@ -193,7 +194,7 @@ Shape: `{"collections": [{"uuid", "title", "games": [{"meta", "analysis",
 game is analysis-complete or skip-eligible; anything still pending shows up in
 `pending` with no per-game data.
 
-Fetch this instead of calling the live API (skip Steps 1-4) and start at Step 5
+Use this instead of calling the live API (skip Steps 1-4) and start at Step 5
 with its `collections`/`pending` arrays in place of `results`.
 
 ## Testing changes to `fetch_woogles_snapshot.py`

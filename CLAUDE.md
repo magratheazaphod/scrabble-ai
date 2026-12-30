@@ -116,6 +116,8 @@ historical error in this repo came from.
 | `make_test_fixtures.py` | rebuild the committed, anonymized `tests/fixtures/` corpus from `data/golden-snapshot.json` |
 | `woogles_http.py` | the one HTTP client for woogles.io: pacing, 429 cooldown, backoff, no write replays |
 | `fetch_woogles_snapshot.py` | harvest collections/games into `data/woogles-snapshot.json` |
+| `data_branch.py` | `pull` / `push` pipeline state between `data/` and the `woogles-data` branch, where each game is its own file so nothing nears GitHub's 100 MB limit |
+| `test_pipeline.py` | offline tests for `data_branch.py` and the league bingo cache; run after editing either |
 | `generate_report_email.py` | build and send the daily report email |
 | `woogles_league.py` | turn a league season into a report-ready collection |
 | `update_curley_tracker.py` | all Curley tracker sheet reads/writes |
@@ -153,8 +155,9 @@ has annoyed Jesse before.
   Curley tracker, runs `sync_curley_collection.py`, and re-audits every
   OCR-reconstructed game.
 - **`.github/workflows/woogles-snapshot.yml`** (hourly window): publishes
-  `data/woogles-snapshot.json` to the `woogles-data` branch for environments that
-  can't reach woogles.io.
+  the snapshot to the `woogles-data` branch for environments that can't reach
+  woogles.io; `python3 scripts/data_branch.py pull` rebuilds
+  `data/woogles-snapshot.json` from it.
 
 State lives in `.github/report-state.json` (on master) and marker files on the
 `woogles-data` branch. A newly created collection is picked up on the next run

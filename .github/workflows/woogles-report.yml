@@ -52,7 +52,16 @@ jobs:
   report:
     runs-on: ubuntu-latest
     steps:
+      # The branch tip, not the commit that triggered the run: a run queued behind
+      # another would otherwise start from stale report state and conflict on push.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Set the commit identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
 
       - uses: actions/setup-python@v5
         with:
@@ -79,30 +88,10 @@ jobs:
           f="$GITHUB_WORKSPACE/data/zyzzyva-data/zyzzyva-knowledge.sqlite"
           if [ -f "$f" ]; then echo "ZYZZYVA_KNOWLEDGE=$f" >> "$GITHUB_ENV"; else echo "::warning::No Zyzzyva export - word-knowledge mistakes will be unclassified"; fi
 
-      - name: Fetch send-status and rate-limit markers from woogles-data branch
-        run: |
-          mkdir -p data
-          git fetch origin woogles-data
-          git show origin/woogles-data:data/rate-limited-until.txt > data/rate-limited-until.txt 2>/dev/null || echo "" > data/rate-limited-until.txt
-          # Which games' analyses have already failed, and on what game data — so a
-          # permanently-broken game isn't re-requested (burning quota) every run.
-          git show origin/woogles-data:data/failed-analysis.json > data/failed-analysis.json 2>/dev/null || rm -f data/failed-analysis.json
-          # Baseline game-history fingerprints, to spot games edited after analysis.
-          git show origin/woogles-data:data/analyzed-fingerprints.json > data/analyzed-fingerprints.json 2>/dev/null || rm -f data/analyzed-fingerprints.json
-          git show origin/woogles-data:data/analysis-cache.json > data/analysis-cache.json 2>/dev/null || rm -f data/analysis-cache.json
-          # The analysis cache (seeded once from the last snapshot) lets a run re-read
-          # only what is due instead of every game. See fetch_woogles_snapshot.py.
-          git show origin/woogles-data:data/woogles-snapshot.json > data/woogles-snapshot.json 2>/dev/null || rm -f data/woogles-snapshot.json
-          # Which collections are league seasons, and what each game was seeded on —
-          # the report step needs this to add seed ordering and the cross-check.
-          git show origin/woogles-data:data/league-collections.json > data/league-collections.json 2>/dev/null || rm -f data/league-collections.json
-          if [ "${{ github.event.inputs.target_username }}" = "" ] && [ "${{ github.event.inputs.target_collection_uuid }}" = "" ]; then
-            git show origin/woogles-data:data/last-report-sent.txt > data/last-report-sent.txt 2>/dev/null || echo "" > data/last-report-sent.txt
-            # Curley enrichment state: which analyzed-game set was last processed,
-            # and which games are proven un-enrichable. Absent = do a full pass.
-            git show origin/woogles-data:data/curley-enrich-marker.txt > data/curley-enrich-marker.txt 2>/dev/null || rm -f data/curley-enrich-marker.txt
-            git show origin/woogles-data:data/curley-enrich-terminal.txt > data/curley-enrich-terminal.txt 2>/dev/null || rm -f data/curley-enrich-terminal.txt
-          fi
+      # Quota state, the sent marker, league state and every cached analysis.
+      # See scripts/data_branch.py for the layout.
+      - name: Pull pipeline state from the woogles-data branch
+        run: python scripts/data_branch.py pull
 
       # Before the snapshot, so a game that finished since the last run is already
       # in its season's collection and gets picked up by the same pass. League
@@ -131,7 +120,9 @@ jobs:
         continue-on-error: true
         run: python scripts/wespa_ratings.py --refresh
 
+      # Below the job's 6-hour ceiling, so the step after it always gets to run.
       - run: python scripts/generate_report_email.py
+        timeout-minutes: 300
         env:
           # Claude API via Workload Identity Federation. IDs, not secrets: they
           # live in repo variables. The script writes the token file itself.
@@ -148,19 +139,32 @@ jobs:
           TARGET_COLLECTION_UUID: ${{ github.event.inputs.target_collection_uuid }}
           RECIPIENT_EMAIL: ${{ github.event.inputs.recipient_email }}
 
+      # On its own and straight after the send: when this waited for the final
+      # publish step, any failure in between re-sent the email on every run
+      # (15 times, 2026-12-25 to 12-30). always(), so a crash or timeout after
+      # the send still records it, and a long leaderboard read keeps its progress.
+      - name: Record the send and the leaderboard cache
+        if: ${{ always() && github.event.inputs.target_username == '' && github.event.inputs.target_collection_uuid == '' }}
+        run: python scripts/data_branch.py push --only last-report-sent.txt league-bingo-cache.json --message "Record report send"
+
       - name: Commit updated report state
         if: ${{ github.event.inputs.target_username == '' && github.event.inputs.target_collection_uuid == '' }}
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add .github/report-state.json
-          git diff --cached --quiet || git commit -m "Update report state ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
-          # Another workflow (or a manual push) may have moved master since checkout.
-          for i in 1 2 3; do
-            git push origin HEAD:master && break
-            [ "$i" = 3 ] && exit 1
-            sleep $((i * 5)); git pull --rebase origin master
+          git diff --quiet -- .github/report-state.json && exit 0
+          cp .github/report-state.json "$RUNNER_TEMP/report-state.json"
+          # Only this job writes the file, so its copy replaces whatever is on
+          # master rather than being merged with it.
+          for i in 1 2 3 4 5; do
+            git fetch origin master
+            git reset --hard origin/master
+            cp "$RUNNER_TEMP/report-state.json" .github/report-state.json
+            git add .github/report-state.json
+            git diff --cached --quiet && exit 0
+            git commit -m "Update report state ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
+            git push origin HEAD:master && exit 0
+            sleep $((i * 3))
           done
+          exit 1
 
       # Games are annotated on Woogles first now, so pull every finished game in
       # Jesse's collections down into the .gcg archive (state and the
@@ -218,51 +222,11 @@ jobs:
           GOOGLE_SA_KEYFILE="$RUNNER_TEMP/curley-sa.json" \
             python scripts/sync_curley_collection.py
 
-      - name: Publish fresh snapshot, rate-limit, and send-status markers to woogles-data branch
+      - name: Publish pipeline state to the woogles-data branch
         run: |
-          cp data/rate-limited-until.txt /tmp/rate-limited-until.txt
-          cp data/failed-analysis.json /tmp/failed-analysis.json 2>/dev/null || true
-          cp data/analyzed-fingerprints.json /tmp/analyzed-fingerprints.json 2>/dev/null || true
-          cp data/analysis-cache.json /tmp/analysis-cache.json 2>/dev/null || true
-          cp data/league-collections.json /tmp/league-collections.json 2>/dev/null || true
-          cp data/woogles-snapshot.json /tmp/woogles-snapshot.json
-          one_off=false
-          if [ "${{ github.event.inputs.target_username }}" != "" ] || [ "${{ github.event.inputs.target_collection_uuid }}" != "" ]; then
-            one_off=true
-          else
-            cp data/last-report-sent.txt /tmp/last-report-sent.txt
-            cp data/curley-enrich-marker.txt /tmp/curley-enrich-marker.txt 2>/dev/null || true
-            cp data/curley-enrich-terminal.txt /tmp/curley-enrich-terminal.txt 2>/dev/null || true
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git fetch origin woogles-data
-          git checkout -B woogles-data origin/woogles-data
-          cp /tmp/rate-limited-until.txt data/rate-limited-until.txt
-          git add -f data/rate-limited-until.txt
-          # Quota state, like the rate-limit marker: persisted on every run, one-off included.
-          for f in failed-analysis.json analyzed-fingerprints.json analysis-cache.json league-collections.json; do
-            if [ -f "/tmp/$f" ]; then cp "/tmp/$f" "data/$f"; git add -f "data/$f"; fi
-          done
-          if [ "$one_off" = false ]; then
-            cp /tmp/last-report-sent.txt data/last-report-sent.txt
-            cp /tmp/woogles-snapshot.json data/woogles-snapshot.json
-            git add -f data/last-report-sent.txt data/woogles-snapshot.json
-            for f in curley-enrich-marker.txt curley-enrich-terminal.txt; do
-              if [ -f "/tmp/$f" ]; then cp "/tmp/$f" "data/$f"; git add -f "data/$f"; fi
-            done
-          fi
-          if git diff --cached --quiet; then
-            echo "Nothing changed - nothing to record."
-          else
-            git commit -m "Update snapshot / rate-limit / report-sent markers ($(date -u +%Y-%m-%dT%H:%M:%SZ))"
-            # woogles-snapshot.yml and one-off runs push this branch too.
-            for i in 1 2 3; do
-              git push origin woogles-data && break
-              [ "$i" = 3 ] && exit 1
-              sleep $((i * 5)); git pull --rebase origin woogles-data
-            done
-          fi
+          one_off=""
+          if [ -n "${{ github.event.inputs.target_username }}${{ github.event.inputs.target_collection_uuid }}" ]; then one_off="--one-off"; fi
+          python scripts/data_branch.py push $one_off --message "Update pipeline state"
 
       # Last on purpose: a failure here turns the workflow red (the alert)
       # without blocking the report/marker steps above. Scope: ONLY games the
@@ -280,7 +244,6 @@ jobs:
             echo "Curley tracker secrets not configured — skipping audit."
             exit 0
           fi
-          git checkout master  # the marker step above leaves us on woogles-data
           printf '%s' "$CURLEY_SA_KEY_JSON" > "$RUNNER_TEMP/curley-sa.json"
           GOOGLE_SA_KEYFILE="$RUNNER_TEMP/curley-sa.json" \
             python scripts/audit_woogles_consistency.py
