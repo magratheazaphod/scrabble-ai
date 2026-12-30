@@ -656,7 +656,7 @@ def compute_game(r, subject=None):
 
     meta = r["meta"]
     history = r["history"]["history"]
-    analysis = r["analysis"]["result"]
+    analysis = mistake_types.normalize_moves(r["analysis"]["result"])
     events = history.get("events") or []
 
     jesse_idx = next(i for i, p in enumerate(history["players"]) if is_subject(p))

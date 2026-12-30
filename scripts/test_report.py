@@ -423,6 +423,42 @@ def test_synthetic(col):
     check("passed up" in note and "Nigel Richards missed" not in note,
           "synthetic: Nigel Richards passes bingos up rather than missing them", note)
 
+    test_paren_notation(games)
+
+
+def test_paren_notation(games):
+    """Some workers write played-through tiles as "PURDA(H)ED", not "PURDA.ED".
+    Season 29 lost four missed bingos to that, so both must report the same."""
+    norm = tr.mistake_types.normalize_moves
+    for raw, want in (("B4 PURDA(H)ED", "B4 PURDA.ED"), ("8A (THONG)IER", "8A .....IER"),
+                      ("(Pass)", "(Pass)"), ("(exch ABC)", "(exch ABC)")):
+        got = norm({"optimal_move": raw})["optimal_move"]
+        check(got == want, f"notation: {raw} normalizes to {want}", got)
+
+    def to_parens(obj, board):
+        if isinstance(obj, list):
+            return [to_parens(x, board) for x in obj]
+        if not isinstance(obj, dict):
+            return obj
+        return {k: tr.readable_move(v, board)
+                if k in ("played_move", "optimal_move", "move_description") and v
+                else to_parens(v, board) for k, v in obj.items()}
+
+    rewritten = through_bingos = 0
+    for game in games:
+        other = json.loads(json.dumps(game))
+        result = other["analysis"]["result"]
+        boards, _ = tr.build_snapshots_and_racks(other["history"]["history"]["events"])
+        through_bingos += sum(bool(t.get("missed_bingo")) and "." in t["optimal_move"]
+                              for t in result["turns"])
+        result["turns"] = [to_parens(t, b) for t, b in zip(result["turns"], boards)]
+        rewritten += sum("(" in t["optimal_move"] for t in result["turns"])
+        check(tr.compute_game(other) == tr.compute_game(game),
+              f"notation: {game['meta']['game_id']} reports the same with parentheses")
+    check(rewritten > 0 and through_bingos > 0,
+          "notation: the fixture exercises a missed bingo through a board tile",
+          f"{rewritten} moves, {through_bingos} missed bingos")
+
 
 # --------------------------------------------------------------------------
 # Layer 4 — the cross-event skill graph
