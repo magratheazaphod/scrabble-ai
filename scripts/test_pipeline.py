@@ -3,11 +3,14 @@
 
     python3 scripts/test_pipeline.py
 """
+import contextlib
+import io
 import json
 import os
 import subprocess
 import tempfile
 import unittest
+import unittest.mock
 
 import requests
 
@@ -197,6 +200,96 @@ class BingoCounts(unittest.TestCase):
         self.assertEqual(self.rates(), [(0, 0), (0, 0)])
         self.status["g2"] = 404
         self.assertEqual(self.rates(), [(1, 1), (0, 1)])
+
+
+class LateLeagueGames(unittest.TestCase):
+    """Games adjudicated after their season stopped being the current one."""
+
+    LEAGUE = {"slug": "csw", "name": "Collins", "settings": {"lexicon": "CSW24"}}
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.old_reads = []
+        self.synced = {}
+        self.ratings = {"me": 1900, "late": 1750, "a": 1000, "b": 2000}
+        self.results = {"old": {"g1": ("a", "win"), "g2": ("b", "loss"), "g3": ("late", "turn")},
+                        "new": {"n1": ("a", "win")}}
+        fakes = {
+            "LEAGUE_STATE_PATH": os.path.join(tmp.name, "data", "league.json"),
+            "load_dotenv": lambda *a: None,
+            "get_leagues": lambda: [self.LEAGUE],
+            "get_league": lambda slug: self.LEAGUE,
+            "resolve_season": lambda lg, n=None: (
+                {"uuid": "old", "season_number": 1} if n == 1 or self.current == "old"
+                else {"uuid": "new", "season_number": 2}),
+            "all_division_standings": self.standings,
+            "player_season_games": lambda uid, sid: [
+                {"game_id": g, "opponent_username": o, "result": r, "player_score": 1,
+                 "opponent_score": 1} for g, (o, r) in self.results[sid].items()],
+            "player_ratings": lambda n: {"CSW19.classic.corres": self.ratings[n]},
+            "rating_key": lambda lg: "CSW19.classic.corres",
+            "sync_collection": self.sync,
+        }
+        for name, fake in fakes.items():
+            patch = unittest.mock.patch.object(wl, name, fake)
+            patch.start()
+            self.addCleanup(patch.stop)
+        env = unittest.mock.patch.dict(os.environ, {"WOOGLES_API_KEY": "x"})
+        env.start()
+        self.addCleanup(env.stop)
+        self.current = "old"
+
+    def standings(self, season_id):
+        if season_id == "old":
+            self.old_reads.append(season_id)
+        results = [r for _, r in self.results[season_id].values()]
+        played = {"games_played": len(results) - results.count("turn"),
+                  "games_remaining": results.count("turn")}
+        return [{"uuid": "d", "division_number": 1,
+                 "standings": [{"username": u, **(played if u == "me" else {})}
+                               for u in ("me", "a", "b", "late")]}]
+
+    def sync(self, title, description, seeded, dry_run=False):
+        self.synced[title] = {g["game_id"]: g["seed"] for g in seeded}
+        return title, []
+
+    def run_sync(self, *argv):
+        with unittest.mock.patch("sys.argv", ["woogles_league.py", "--username", "me", *argv]), \
+                contextlib.redirect_stderr(io.StringIO()):
+            wl.main()
+
+    def test_late_game_is_added_once_and_seeds_are_kept(self):
+        self.run_sync("--all-leagues")
+        before = self.synced["Collins League - Season 1"]
+        self.assertEqual(sorted(before), ["g1", "g2"])
+
+        self.current = "new"
+        self.results["old"]["g3"] = ("late", "win")
+        self.ratings.update(a=2500, b=900)  # would swap g1 and g2 if re-seeded
+        self.run_sync("--all-leagues")
+        after = self.synced["Collins League - Season 1"]
+        self.assertEqual(after, {**before, "g3": 3})
+
+        self.old_reads.clear()
+        self.run_sync("--all-leagues")
+        self.assertEqual(self.old_reads, [])
+
+    def test_complete_season_is_never_read_again(self):
+        del self.results["old"]["g3"]
+        self.run_sync("--all-leagues")
+        self.current = "new"
+        self.old_reads.clear()
+        self.run_sync("--all-leagues")
+        self.assertEqual(self.old_reads, [])
+
+    def test_game_still_open_after_the_close_is_checked_again(self):
+        self.run_sync("--all-leagues")
+        self.current = "new"
+        for _ in range(2):
+            self.old_reads.clear()
+            self.run_sync("--all-leagues")
+            self.assertEqual(self.old_reads, ["old"])
 
 
 if __name__ == "__main__":

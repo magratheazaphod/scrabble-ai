@@ -262,6 +262,33 @@ def seed_games(games, key, division):
     return seeded
 
 
+def seed_late_games(games, recorded, key, division, username):
+    """Seeds for a closed season: every recorded game keeps its seed.
+
+    Ratings have moved on since, so re-seeding would renumber the whole season.
+    The seeds nobody holds go to the division players without one (the late
+    opponents, `username`, anyone not on the schedule), strongest first.
+    """
+    ratings, slots = {}, {}
+    if any(g["game_id"] not in recorded for g in games):
+        held = {r["opponent"].lower() for r in recorded.values()}
+        names = ({s["username"].lower() for s in division.get("standings", [])}
+                 | {g["opponent_username"].lower() for g in games}
+                 | {username.lower()})
+        used = {r["seed"] for r in recorded.values()}
+        free = [n for n in range(1, len(names) + len(used) + 1) if n not in used]
+        ratings = {n: player_ratings(n).get(key) for n in sorted(names - held)}
+        slots = {n: free[i - 1] for n, i in seed_order(ratings).items()}
+    seeded = []
+    for g in games:
+        rec = recorded.get(g["game_id"])
+        name = g["opponent_username"].lower()
+        seeded.append({**g, "opp_rating": rec["rating"] if rec else ratings[name],
+                       "seed": rec["seed"] if rec else slots[name]})
+    seeded.sort(key=lambda g: g["seed"])
+    return seeded
+
+
 def chapter_title(g, me_label="JD"):
     """"Seed 3 - Gabzor89 vs JD" — parsed back into a seed and an opponent name
     by tournament_report.compute_game/get_opp_name, so keep both halves intact
@@ -1075,10 +1102,13 @@ def main():
 
     if args.all_leagues:
         rc = 0
-        for lg in get_leagues():
+        leagues = get_leagues()
+        current = set()
+        for lg in leagues:
             season = resolve_season(lg, None)
             if not season:
                 continue
+            current.add(season["uuid"])
             division, _ = find_player_division(season["uuid"], args.username,
                                                required=False)
             if division is None:
@@ -1086,24 +1116,46 @@ def main():
                       "skipping", file=sys.stderr)
                 continue
             rc |= sync_one(lg, season, args)
+        # A game still open when its season closes is adjudicated after that season
+        # stops being the current one. Only seasons known to be short of games are
+        # read again, so this normally costs no requests.
+        by_slug = {lg["slug"]: lg for lg in leagues}
+        for entry in seasons_missing_games(load_league_state(), current, args.username):
+            if entry["league_slug"] in by_slug:
+                rc |= sync_one(by_slug[entry["league_slug"]],
+                               {"uuid": entry["season_id"],
+                                "season_number": entry["season_number"]},
+                               args, closed=True)
         return rc
 
     league = get_league(args.league)
     season = resolve_season(league, args.season)
-    return sync_one(league, season, args)
+    closed = (args.season is not None
+              and season["uuid"] != resolve_season(league)["uuid"])
+    return sync_one(league, season, args, closed=closed)
 
 
-def sync_one(league, season, args):
+def seasons_missing_games(state, current, username):
+    """Recorded seasons no longer running that hold fewer games than were scheduled."""
+    return [e for e in state.values()
+            if len(e["seeds"]) < e.get("games_scheduled", 0)
+            and e["season_id"] not in current
+            and e["username"].lower() == username.lower()]
+
+
+def sync_one(league, season, args, closed=False):
     division, standing = find_player_division(season["uuid"], args.username)
     key = rating_key(league)
 
     games = player_season_games(args.user_id, season["uuid"])
     finished = [g for g in games if g.get("result") in FINISHED_RESULTS]
     unfinished = len(games) - len(finished)
+    # From the standing, never assumed: it depends on the division's size.
+    scheduled = (standing.get("games_played") or 0) + (standing.get("games_remaining") or 0)
 
     title = collection_title(league, season)
     print(f"{title}: division {division.get('division_number')}, "
-          f"rank {standing.get('rank')}, {len(finished)} finished game(s)"
+          f"rank {standing.get('rank')}, {len(finished)} of {scheduled} game(s) finished"
           + (f", {unfinished} still in progress" if unfinished else ""),
           file=sys.stderr)
 
@@ -1111,7 +1163,12 @@ def sync_one(league, season, args):
         print("nothing to sync yet", file=sys.stderr)
         return 0
 
-    seeded = seed_games(finished, key, division)
+    recorded = next((e["seeds"] for e in load_league_state().values()
+                     if e["season_id"] == season["uuid"]), None) if closed else None
+    if recorded:
+        seeded = seed_late_games(finished, recorded, key, division, args.username)
+    else:
+        seeded = seed_games(finished, key, division)
     for g in seeded:
         print(f"  seed {g['seed']:2d}  {g['opponent_username']:20s} "
               f"{_fmt(g['opp_rating'] and round(g['opp_rating'])):>6s}  "
@@ -1141,6 +1198,7 @@ def sync_one(league, season, args):
             "division_number": division.get("division_number"),
             "username": args.username,
             "rating_key": key,
+            "games_scheduled": scheduled,
             "seeds": {g["game_id"]: {"seed": g["seed"],
                                      "opponent": g["opponent_username"],
                                      "rating": g["opp_rating"]} for g in seeded},
