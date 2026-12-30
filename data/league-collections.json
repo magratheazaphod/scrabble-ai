@@ -407,6 +407,7 @@
  "6f8e3ff7-89a7-4700-a9b8-a4cc5aef1354": {
   "division_id": "ea7863e8-8c19-4c45-95ac-9c41c2b40373",
   "division_number": 11,
+  "games_scheduled": 14,
   "league_name": "Collins",
   "league_slug": "csw",
   "rating_key": "CSW19.classic.corres",
@@ -422,6 +423,11 @@
     "opponent": "eideticeve",
     "rating": 1764.7226684776256,
     "seed": 4
+   },
+   "FTZhnjN83Y": {
+    "opponent": "Potato_Tomato",
+    "rating": 919.3721766455984,
+    "seed": 15
    },
    "GrnwAkaYoD": {
     "opponent": "Dajashby",
@@ -651,6 +657,7 @@
  "a7aeecfe-a923-4537-8218-49f1f98c038d": {
   "division_id": "40ff11ea-1a96-4235-95cb-ac8f1bcaf754",
   "division_number": 8,
+  "games_scheduled": 14,
   "league_name": "Collins",
   "league_slug": "csw",
   "rating_key": "CSW19.classic.corres",
@@ -671,6 +678,11 @@
     "opponent": "monomandan",
     "rating": 1675.6798888953717,
     "seed": 8
+   },
+   "UjcjKdLTs6": {
+    "opponent": "Ayaan-Hassan-Khan",
+    "rating": 1465.1580350063496,
+    "seed": 4
    },
    "YeeqqFe2Wc": {
     "opponent": "rrobinsky",
