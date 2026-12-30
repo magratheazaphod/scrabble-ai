@@ -18,6 +18,12 @@ It is idempotent and meant to be re-run mid-season. The daily
 `woogles-report.yml` cron runs `--all-leagues` before the snapshot step, so a
 game that finished since the last run joins its collection automatically.
 
+A game still open when its season closes is adjudicated after the next season
+becomes current. The sync records `games_scheduled` (played + remaining, from the
+standing), and `--all-leagues` goes back to a closed season only while its
+collection holds fewer games than that. A closed season keeps its recorded seeds;
+re-seeding it from today's ratings would renumber every game.
+
 ## Division sizes - do not read a low game count as unplayed games
 
 **Divisions are not all the same size, and the schedule caps at 14 games** (one
