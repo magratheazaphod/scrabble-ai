@@ -907,6 +907,7 @@
  "e51ce8cb-b576-4290-9bd3-725e25468099": {
   "division_id": "0492e1c5-dfbd-4a5a-8b52-c653b1771a53",
   "division_number": 5,
+  "games_scheduled": 13,
   "league_name": "Collins",
   "league_slug": "csw",
   "rating_key": "CSW19.classic.corres",
